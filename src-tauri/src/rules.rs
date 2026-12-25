@@ -741,7 +741,11 @@ fn generic_caches(e: &mut Eval, caches: &Path) {
         Spec {
             id: "cache:small".into(),
             group: Group::AppCaches,
-            title: format!("{count} smaller app caches"),
+            title: if count == 1 {
+                "1 smaller app cache".into()
+            } else {
+                format!("{count} smaller app caches")
+            },
             what: "Caches under 20 MB each, from apps and background helpers.",
             after: "Each app rebuilds its cache when it next runs.",
             risk: Risk::Safe,
