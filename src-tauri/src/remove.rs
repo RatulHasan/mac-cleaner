@@ -411,7 +411,7 @@ fn manual_item(
         Ok(real) => real,
         Err(why) => {
             item.state = State::Refused;
-            item.notes.push(format!("Not removed: {why}."));
+            item.notes.push(sentence(&why));
             return item;
         }
     };
@@ -439,6 +439,15 @@ fn manual_item(
         }
     }
     item
+}
+
+/// A reason from the guard, as a sentence: "part of a git checkout" reads "Part of a git checkout."
+fn sentence(why: &str) -> String {
+    let mut chars = why.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}.", first.to_uppercase(), chars.as_str()),
+        None => String::new(),
+    }
 }
 
 /// Remove what `request` names, or with `Mode::DryRun` say what would be removed.

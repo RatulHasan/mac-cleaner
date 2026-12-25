@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { demoRemove } from "../lib/demo";
 import { useEffect, useState } from "react";
 import { api, type Item, type Outcome, type Plan } from "../lib/api";
 import { tilde } from "../lib/format";
@@ -36,7 +37,7 @@ function ItemCard({ item, home, done }: { item: Item; home: string; done: boolea
         ) : (
           <span className={`how ${item.permanent ? "permanent" : ""}`}>{item.how}</span>
         )}
-        <Amount bytes={done ? item.freed + item.trashed : item.size} />
+        {!(blocked && item.size === 0) && <Amount bytes={done ? item.freed + item.trashed : item.size} />}
       </header>
       {item.notes.length > 0 && (
         <div className="item-notes">
@@ -115,6 +116,13 @@ export function Review() {
       setPhase({ at: "failed", why: String(e) });
     }
   };
+
+  useEffect(() => {
+    if (import.meta.env.DEV && demoRemove.pending && phase.at === "review" && !phase.plan.rehearsal) {
+      demoRemove.pending = false;
+      void remove(phase.plan);
+    }
+  });
 
   if (phase.at === "loading") {
     return (
