@@ -681,6 +681,15 @@ pub fn run() {
                 menu_bar_item: Mutex::new(None),
             });
             app.manage(state.clone());
+            #[cfg(debug_assertions)]
+            if std::env::var("MACCLEANER_DEMO").is_ok_and(|d| d.starts_with("panel")) {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(3));
+                    let app = handle.clone();
+                    let _ = handle.run_on_main_thread(move || tray::show_panel_for_demo(&app));
+                });
+            }
             let item = build_menu(app, menu_bar)?;
             if let Ok(mut slot) = state.menu_bar_item.lock() {
                 *slot = Some(item);

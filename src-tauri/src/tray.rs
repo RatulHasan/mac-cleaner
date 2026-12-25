@@ -9,7 +9,7 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWi
 pub const TRAY_ID: &str = "meter";
 pub const PANEL: &str = "panel";
 const PANEL_W: f64 = 320.0;
-const PANEL_H: f64 = 318.0;
+const PANEL_H: f64 = 346.0;
 
 const W: u32 = 52;
 const H: u32 = 36;
@@ -76,7 +76,12 @@ pub fn enable(app: &AppHandle) -> tauri::Result<()> {
             .build()?;
         let handle = panel.clone();
         panel.on_window_event(move |event| {
-            if let tauri::WindowEvent::Focused(false) = event {
+            // The development demo keeps the panel up so it can be looked at.
+            let pinned = cfg!(debug_assertions)
+                && std::env::var("MACCLEANER_DEMO").is_ok_and(|d| d.starts_with("panel"));
+            if let tauri::WindowEvent::Focused(false) = event
+                && !pinned
+            {
                 let _ = handle.hide();
             }
         });
@@ -133,6 +138,18 @@ fn toggle_panel(app: &AppHandle, rect: tauri::Rect) {
     let _ = panel.set_focus();
     // The panel refreshes its numbers when opened. It does not scan.
     let _ = app.emit_to(PANEL, "panel-open", ());
+}
+
+/// Development only: show the panel without a click, so it can be looked at.
+#[cfg(debug_assertions)]
+pub fn show_panel_for_demo(app: &AppHandle) {
+    let _ = enable(app);
+    if let Some(panel) = app.get_webview_window(PANEL) {
+        let _ = panel.set_position(tauri::LogicalPosition::new(760.0, 140.0));
+        let _ = panel.show();
+        let _ = panel.set_focus();
+        let _ = app.emit_to(PANEL, "panel-open", ());
+    }
 }
 
 #[cfg(test)]
