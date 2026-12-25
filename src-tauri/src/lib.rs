@@ -314,13 +314,25 @@ struct Findings {
     ticked: Vec<String>,
     scanned: bool,
     no_access: Vec<String>,
+    /// Ids of findings whose app is open right now: those are skipped until it is quit.
+    in_use: Vec<String>,
 }
 
 #[tauri::command]
 fn findings(state: Shared) -> Findings {
     let list = state.findings.read().map(|f| f.clone()).unwrap_or_default();
     let scan = state.current_scan();
+    let running = if list.iter().any(|f| !f.quit.is_empty()) {
+        tools::running_apps()
+    } else {
+        Default::default()
+    };
     Findings {
+        in_use: list
+            .iter()
+            .filter(|f| f.quit.iter().any(|id| running.contains(id)))
+            .map(|f| f.id.clone())
+            .collect(),
         freeable: rules::freeable(&list),
         ticked: list
             .iter()

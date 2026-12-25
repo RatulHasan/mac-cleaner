@@ -256,13 +256,6 @@ fn app_name(folder: &str) -> Option<&'static str> {
     })
 }
 
-fn tilde(ctx: &Ctx, path: &Path) -> String {
-    match path.strip_prefix(&ctx.home) {
-        Ok(rel) => format!("~/{}", rel.display()),
-        Err(_) => path.display().to_string(),
-    }
-}
-
 /// Find what can be cleared. `scan` supplies sizes and the build folders it came across.
 pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
     let mut e = Eval {
@@ -674,6 +667,13 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
     e.out
 }
 
+/// The last part of a path, for titles.
+fn folder_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string())
+}
+
 fn blocked_row(id: &str, group: Group, title: &str, what: &str, path: PathBuf) -> Finding {
     Finding {
         id: id.into(),
@@ -826,7 +826,7 @@ fn build_output(e: &mut Eval, scan: &Scan) {
             Spec {
                 id: format!("cargo:{}", target.display()),
                 group: Group::Build,
-                title: tilde(e.ctx, project),
+                title: format!("{} · Rust build output", folder_name(project)),
                 what: "Rust build output: the target folder beside Cargo.toml.",
                 after: "The next build of this project is slower.",
                 risk: Risk::Safe,
@@ -871,7 +871,7 @@ fn build_output(e: &mut Eval, scan: &Scan) {
             Spec {
                 id: format!("node:{}", dir.display()),
                 group: Group::Build,
-                title: tilde(e.ctx, project),
+                title: format!("{} · node_modules", folder_name(project)),
                 what: &format!("node_modules, not installed into for {days} days."),
                 after: "Run npm, pnpm or yarn install to bring it back.",
                 risk: Risk::Safe,

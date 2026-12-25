@@ -146,6 +146,7 @@ export interface Findings {
   ticked: string[];
   scanned: boolean;
   no_access: string[];
+  in_use: string[];
 }
 
 export interface Query {
