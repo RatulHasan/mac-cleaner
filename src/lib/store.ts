@@ -158,6 +158,13 @@ export const useApp = create<State>((set, get) => ({
         mapPath: next === before && s.progress?.root === progress.root && s.mapPath ? s.mapPath : progress.root,
         rev: s.rev + 1,
       }));
+      // A small folder can finish before this reply arrives, and its last events were
+      // then answered too early. Ask once for where the scan really is.
+      const now = await api.scanProgress();
+      if (now && now.id === progress.id && now.done) {
+        set({ progress: now });
+        if (!now.cancelled) await get().loadFindings();
+      }
     } catch (e) {
       set({ failed: String(e) });
     }
