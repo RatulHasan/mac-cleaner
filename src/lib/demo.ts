@@ -1,0 +1,62 @@
+/**
+ * A development aid for looking at one screen without clicking to it:
+ *   MACCLEANER_DEMO=map:light pnpm tauri dev
+ * It only moves around the interface. It never presses a button that removes anything.
+ */
+import { api } from "./api";
+import { applyTheme, useApp } from "./store";
+
+function whenScanned(): Promise<void> {
+  return new Promise((done) => {
+    const check = () => !!useApp.getState().findings && !!useApp.getState().progress?.done;
+    if (check()) return done();
+    const stop = useApp.subscribe(() => {
+      if (check()) {
+        stop();
+        done();
+      }
+    });
+  });
+}
+
+export async function runDemo(spec: string) {
+  const [screen, theme] = spec.split(":");
+  if (theme === "light" || theme === "dark") {
+    applyTheme(theme);
+    useApp.setState({ theme, settings: { ...useApp.getState().settings, theme } });
+  }
+  if (screen === "first") return;
+  await useApp.getState().scan("home");
+  if (screen === "scanning") return;
+  await whenScanned();
+  const s = useApp.getState();
+  const home = s.boot!.home;
+  switch (screen) {
+    case "map":
+      return s.go("map");
+    case "map-in":
+      return s.openMap(`${home}/Movies`, { path: `${home}/Movies/Iceland trip.mov`, size: 380e6 });
+    case "find":
+      s.go("map");
+      s.setFind(true);
+      s.setQuery({ min_size: 100e6, kinds: ["video", "archives"] });
+      return s.setMatchesOnly(true);
+    case "review":
+      return s.startReview({ rules: s.ticked, manual: [] });
+    case "review-map":
+      s.go("map");
+      return s.startReview({ rules: [], manual: [`${home}/Movies/Wedding`, `${home}/Documents`, `${home}/code/site/index.html`] });
+    case "depth": {
+      s.go("map");
+      const hit = await api.search({ text: "", kinds: [], min_size: 300e6, older_than: null });
+      const file = hit.hits.find((h) => !h.dir);
+      return file && s.showDepth(file.path);
+    }
+    case "worktrees":
+      return s.go("worktrees");
+    case "settings":
+      return s.show("settings");
+    case "updates":
+      return s.show("updates");
+  }
+}
