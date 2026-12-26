@@ -284,7 +284,7 @@ export function Review() {
         <button className="btn large" onClick={close} disabled={removing}>
           Back
         </button>
-        <button className={`btn large ${anyForGood ? "danger" : "primary"}`} disabled={removing || go.length === 0 || plan.rehearsal} onClick={() => setAsking(true)}>
+        <button className="btn large danger" disabled={removing || go.length === 0 || plan.rehearsal} onClick={() => setAsking(true)}>
           {removing ? "Removing…" : anyForGood ? <>Remove <Amount bytes={total} />…</> : <>Move <Amount bytes={total} /> to Trash…</>}
         </button>
       </div>
@@ -306,7 +306,7 @@ export function Review() {
               <button className="btn large" autoFocus onClick={() => setAsking(false)}>
                 Cancel
               </button>
-              <button className={`btn large ${anyForGood ? "danger" : "primary"}`} onClick={() => void remove(plan)}>
+              <button className="btn large danger" onClick={() => void remove(plan)}>
                 {anyForGood ? "Remove" : "Move to Trash"}
               </button>
             </div>

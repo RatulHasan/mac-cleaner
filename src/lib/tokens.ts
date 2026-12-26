@@ -163,7 +163,11 @@ export function swatch(kind: Kind, theme: Theme): string {
   return theme === "dark" ? shown(0.74, c, h) : shown(0.58, c, h);
 }
 
-/** Interface colours. Mirrored as CSS variables in styles.css. */
+/**
+ * Interface colours. Mirrored as CSS variables in styles.css. Danger is Apple's system red:
+ * the bright one for text and marks on dark, the deeper accessible one where white text
+ * sits on it or it sits on a light ground. The bright red cannot carry white text at AA.
+ */
 export const UI = {
   dark: {
     bg: "#0b0b0e",
@@ -176,7 +180,9 @@ export const UI = {
     accent: "#f4f4f7",
     onAccent: "#0b0b0e",
     warn: "#f3b755",
-    danger: "#ff7d70",
+    danger: "#ff453a",
+    dangerFill: "#d70015",
+    onDanger: "#ffffff",
     yours: "#b9adff",
   },
   light: {
@@ -190,7 +196,9 @@ export const UI = {
     accent: "#17181c",
     onAccent: "#ffffff",
     warn: "#855600",
-    danger: "#b3261e",
+    danger: "#d70015",
+    dangerFill: "#d70015",
+    onDanger: "#ffffff",
     yours: "#5443c6",
   },
 } as const;

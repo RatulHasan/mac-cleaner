@@ -98,6 +98,8 @@ describe("colour", () => {
         expect(contrast(u.yours, bg)).toBeGreaterThanOrEqual(AA);
       }
       expect(contrast(u.onAccent, u.accent)).toBeGreaterThanOrEqual(AA);
+      expect(contrast(u.onDanger, u.dangerFill)).toBeGreaterThanOrEqual(AA);
+      expect(contrast(u.dangerFill, u.bg)).toBeGreaterThanOrEqual(AA_GRAPHIC);
       for (const kind of KINDS) {
         expect(contrast(swatch(kind, theme), u.surface), `${theme} ${kind}`).toBeGreaterThanOrEqual(AA_GRAPHIC);
       }
