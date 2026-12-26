@@ -39,6 +39,16 @@ export async function runDemo(spec: string) {
   const s = useApp.getState();
   const home = s.boot!.home;
   switch (screen) {
+    case "folded":
+    case "folded-all": {
+      // Fold every group, then open the second, to see both states.
+      const heads = () => document.querySelectorAll<HTMLButtonElement>(".group-head");
+      heads()[0]?.dispatchEvent(new MouseEvent("click", { bubbles: true, altKey: true }));
+      await new Promise((r) => setTimeout(r, 100));
+      if (spec.includes("folded-all")) return;
+      heads()[1]?.click();
+      return;
+    }
     case "map":
       return s.go("map");
     case "hover":

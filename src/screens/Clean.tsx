@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { api, type Finding, type Group, type Kind } from "../lib/api";
 import { ago, count, duration, parent, tilde } from "../lib/format";
 import { useApp } from "../lib/store";
@@ -173,6 +173,29 @@ function GroupIcon({ kind, icon }: { kind: Kind; icon: string }) {
   );
 }
 
+const FOLDED = "clean.folded";
+
+/** Which groups are folded shut. Remembered, so the list opens the way it was left. */
+function useFolded() {
+  const [folded, setFolded] = useState<string[]>(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(FOLDED) ?? "[]");
+      return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+  const save = (next: string[]) => {
+    setFolded(next);
+    try {
+      localStorage.setItem(FOLDED, JSON.stringify(next));
+    } catch {
+      // Not remembered this time; the list still folds.
+    }
+  };
+  return { folded, save };
+}
+
 export function Clean() {
   const boot = useApp((s) => s.boot)!;
   const progress = useApp((s) => s.progress);
@@ -180,6 +203,7 @@ export function Clean() {
   const ticked = useApp((s) => s.ticked);
   const failed = useApp((s) => s.failed);
   const app = useApp.getState();
+  const { folded, save } = useFolded();
 
   if (failed) {
     return (
@@ -325,19 +349,37 @@ export function Clean() {
             const sum = rows.reduce((n, f) => n + f.size, 0);
             // When every row says the same thing, say it once for the group.
             const shared = rows.length > 1 && rows.every((f) => f.what === rows[0].what && f.after === rows[0].after);
+            const shut = folded.includes(g.id);
+            const on = rows.filter((f) => f.status.state === "ready" && ticked.includes(f.id)).length;
+            // Option-click folds or opens every group at once, as in a Finder list.
+            const fold = (e: MouseEvent) => {
+              if (e.altKey) save(shut ? [] : groups.map((x) => x.id));
+              else save(shut ? folded.filter((id) => id !== g.id) : [...folded, g.id]);
+            };
             return (
-              <section className="group" key={g.id} aria-label={g.name}>
-                <header>
+              <section className={`group ${shut ? "shut" : ""}`} key={g.id} aria-label={g.name}>
+                <button className="group-head" aria-expanded={!shut} aria-controls={`group-${g.id}`} onClick={fold}>
+                  <span className="fold" aria-hidden>
+                    <Icon name="chevron" size={11} />
+                  </span>
                   <GroupIcon kind={g.kind} icon={g.icon} />
                   <h3>{g.name}</h3>
-                  <small>{shared ? `${rows[0].what} ${rows[0].after}` : ""}</small>
+                  <small>
+                    {shut
+                      ? `${rows.length} ${rows.length === 1 ? "place" : "places"} · ${on} ticked`
+                      : shared
+                        ? `${rows[0].what} ${rows[0].after}`
+                        : ""}
+                  </small>
                   <Amount bytes={sum} />
-                </header>
-                <div className="rows">
-                  {rows.map((f) => (
-                    <Row key={f.id} f={f} plain={shared} />
-                  ))}
-                </div>
+                </button>
+                {!shut && (
+                  <div className="rows" id={`group-${g.id}`}>
+                    {rows.map((f) => (
+                      <Row key={f.id} f={f} plain={shared} />
+                    ))}
+                  </div>
+                )}
               </section>
             );
           })}

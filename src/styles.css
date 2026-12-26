@@ -820,11 +820,35 @@ main {
   display: grid;
   gap: 10px;
 }
-.group > header {
+.group-head {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 0 4px;
+  width: 100%;
+  padding: 4px 6px 4px 2px;
+  border-radius: 9px;
+  text-align: left;
+}
+.group-head:hover {
+  background: var(--hover);
+}
+.group-head:active {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.fold {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  margin-right: -5px;
+  color: var(--muted);
+  transform: rotate(90deg);
+  transition: transform 0.16s var(--ease);
+}
+.group.shut .fold {
+  transform: none;
+}
+.group.shut + .group.shut {
+  margin-top: -20px;
 }
 .chip-icon {
   width: 26px;
@@ -845,7 +869,7 @@ main {
   font-weight: 600;
   letter-spacing: -0.005em;
 }
-.group > header small {
+.group-head small {
   flex: 1;
   color: var(--muted);
   font-size: 12.5px;
@@ -854,7 +878,7 @@ main {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.group > header .amount {
+.group-head .amount {
   font-size: 14px;
 }
 .rows {
