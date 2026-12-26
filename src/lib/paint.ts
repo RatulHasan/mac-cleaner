@@ -1,5 +1,5 @@
 import { size } from "./format";
-import { isOpen, type Tile } from "./layout";
+import { HEADER_BIG, isOpen, type Tile } from "./layout";
 import { HOVER_LIFT, SPECIAL, tileColor, UI, type Theme } from "./tokens";
 
 export const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
@@ -27,13 +27,27 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
 
 /** Corner radius: generous on large tiles, tighter as they shrink or nest. */
 export function radius(t: { w: number; h: number; depth: number }): number {
-  const cap = t.depth === 0 ? 12 : t.depth === 1 ? 8 : 5;
+  const cap = t.depth === 0 ? 14 : 8;
   return Math.max(0, Math.min(cap, Math.min(t.w, t.h) * 0.16));
 }
 
 /** The gap a tile leaves on each side. */
 function inset(t: Tile): number {
-  return t.depth === 0 ? 1.5 : 1;
+  return t.depth === 0 ? 2.5 : 1.5;
+}
+
+/** How much of a folder's colour shows through the tiles inside it. */
+export const PANE = 0.62;
+
+/** The colour a tile inside a folder is washed with: deep on dark, pale on light. */
+export function paneColor(c: { top: string; light: string }, theme: Theme): string {
+  return theme === "dark" ? c.top : c.light;
+}
+
+function alpha(a: number): string {
+  return Math.round(Math.max(0, Math.min(1, a)) * 255)
+    .toString(16)
+    .padStart(2, "0");
 }
 
 function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -133,8 +147,15 @@ export function paint(ctx: CanvasRenderingContext2D, tiles: Tile[], opts: PaintO
         ctx.stroke();
         ctx.restore();
       }
-    } else if (open) {
-      ctx.fillStyle = c.tray;
+    } else if (t.depth > 0) {
+      // Inside a folder: a pane the folder's colour shows through.
+      // The wash thins toward the foot, where the folder's light comes through.
+      const wash = ctx.createLinearGradient(0, y, 0, y + h);
+      const tint = paneColor(c, theme);
+      wash.addColorStop(0, tint + alpha(PANE));
+      wash.addColorStop(0.45, tint + alpha(PANE));
+      wash.addColorStop(1, tint + alpha(PANE * 0.3));
+      ctx.fillStyle = wash;
       ctx.fill();
     } else if (w < 6 || h < 6) {
       ctx.fillStyle = c.bottom;
@@ -147,9 +168,9 @@ export function paint(ctx: CanvasRenderingContext2D, tiles: Tile[], opts: PaintO
       ctx.fillStyle = fill;
       ctx.fill();
       if (big) {
-        const cx = x + w * 0.72;
-        const cy = y + h * 1.08;
-        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w * 0.8, h * 0.95));
+        const cx = x + w * 0.7;
+        const cy = y + h * 1.06;
+        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w * 0.85, h));
         glow.addColorStop(0, c.light);
         glow.addColorStop(1, c.light + "00");
         ctx.fillStyle = glow;
@@ -161,9 +182,9 @@ export function paint(ctx: CanvasRenderingContext2D, tiles: Tile[], opts: PaintO
     if (!isSpecial && w >= 14 && h >= 14) {
       ctx.save();
       box(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, r - 0.5));
-      if (open) {
+      if (t.depth > 0) {
         ctx.strokeStyle = c.edge;
-        ctx.globalAlpha = dark ? 0.22 : 0.3;
+        ctx.globalAlpha = dark ? 0.3 : 0.4;
       } else {
         const rim = ctx.createLinearGradient(0, y, 0, y + h);
         rim.addColorStop(0, c.edge);
@@ -180,14 +201,26 @@ export function paint(ctx: CanvasRenderingContext2D, tiles: Tile[], opts: PaintO
     ctx.fillStyle = ink;
     ctx.textBaseline = "middle";
     if (open) {
-      if (t.header > 0) {
-        const tall = t.header >= 26;
-        const padX = tall ? 11 : 8;
-        const cy = y + t.header / 2 + (tall ? 2 : 1.5);
+      if (t.header >= HEADER_BIG) {
+        // Name over a large figure.
+        const pad = 16;
+        const ny = y + 22;
+        folderGlyph(ctx, x + pad, ny, 18, ink);
+        ctx.font = `600 15px ${FONT}`;
+        const nx = x + pad + 25;
+        const name = fit(ctx, t.node.n, w - (nx - x) - pad - (t.node.m === 1 ? 14 : 0));
+        ctx.fillText(name, nx, ny);
+        if (name) mark(ctx, t, nx + ctx.measureText(name).width + 9, ny, ui);
+        ctx.textBaseline = "alphabetic";
+        const px = Math.round(Math.max(30, Math.min(40, w * 0.11)));
+        figure(ctx, t.node.s, x + pad, y + 36 + px * 0.9, px, w - pad * 2);
+      } else if (t.header > 0) {
+        const padX = 12;
+        const cy = y + t.header / 2 + 2.5;
         const dot = t.node.m === 1 ? 14 : 0;
         const room = w - padX * 2;
         // In a tight header the name wins and the size is left out.
-        ctx.font = `600 ${tall ? 12.5 : 11}px ${NUM}`;
+        ctx.font = `600 12.5px ${NUM}`;
         const s = size(t.node.s);
         const sizeW = ctx.measureText(`${s.num} ${s.unit}`).width;
         const both = room > sizeW + 48 + dot;
@@ -196,7 +229,7 @@ export function paint(ctx: CanvasRenderingContext2D, tiles: Tile[], opts: PaintO
           ctx.fillText(`${s.num} ${s.unit}`, x + w - padX, cy);
           ctx.textAlign = "left";
         }
-        ctx.font = `600 ${tall ? 13 : 11.5}px ${FONT}`;
+        ctx.font = `600 13px ${FONT}`;
         const name = fit(ctx, t.node.n, (both ? room - sizeW - 12 : room) - dot);
         ctx.fillText(name, x + padX, cy);
         if (name) mark(ctx, t, x + padX + ctx.measureText(name).width + 8, cy, ui);
@@ -219,7 +252,7 @@ export function paint(ctx: CanvasRenderingContext2D, tiles: Tile[], opts: PaintO
       const name = fit(ctx, t.node.n, w - (nx - x) - pad - dot);
       ctx.fillText(name, nx, ny);
       if (name) mark(ctx, t, nx + ctx.measureText(name).width + 8, ny, ui);
-      const px = Math.round(Math.max(20, Math.min(60, w * 0.17, h * 0.26)));
+      const px = Math.round(Math.max(20, Math.min(t.depth > 0 ? 40 : 60, w * 0.17, h * 0.26)));
       ctx.textBaseline = "alphabetic";
       const fy = ny + namePx * 0.62 + px * 0.98;
       if (t.node.s > 0) {
@@ -270,34 +303,81 @@ export interface Pointer {
   y: number;
 }
 
-/** The light under the pointer, and rings for the selected tiles. */
-export function paintRings(
+function ease(p: number): number {
+  return 1 - (1 - p) * (1 - p) * (1 - p);
+}
+
+/**
+ * What the pointer does to a tile's surface. `lit` says how far each tile is into its hover,
+ * 0 to 1: its own brightest colour rises from the foot like a level filling up, and a soft
+ * light follows the pointer.
+ *
+ * This layer is blended with the tiles under it so that it can only move a pixel away from
+ * the text's colour (lighten on dark, darken on light): the names and sizes stay as drawn.
+ */
+export function paintGlow(
   ctx: CanvasRenderingContext2D,
   tiles: Tile[],
+  lit: Map<number, number>,
   hover: number,
-  selected: (path: string) => boolean,
   pointer: Pointer | null,
   theme: Theme,
 ) {
-  const ui = UI[theme];
-  const lit = tiles[hover];
-  if (hover >= 0 && lit) {
-    ctx.save();
-    tileBox(ctx, lit);
-    ctx.clip();
-    if (pointer) {
-      const reach = Math.max(90, Math.min(260, Math.max(lit.w, lit.h) * 0.7));
-      const light = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, reach);
-      const a = Math.round(HOVER_LIFT * 255).toString(16).padStart(2, "0");
-      light.addColorStop(0, "#ffffff" + a);
-      light.addColorStop(1, "#ffffff00");
-      ctx.fillStyle = light;
-      ctx.fillRect(lit.x, lit.y, lit.w, lit.h);
+  const dark = theme === "dark";
+  for (const [i, raw] of lit) {
+    const t = tiles[i];
+    if (!t || raw <= 0) continue;
+    const p = ease(raw);
+    const kind = t.node.t;
+    const plain = kind === "x" || kind === "c" || kind === "v";
+    const roomy = Math.min(t.w, t.h) >= 30;
+    if (roomy && !plain) {
+      const c = tileColor(t.node.k, t.depth, theme);
+      ctx.save();
+      // A folder's own surface only: the tiles inside it keep their colour.
+      const clip = new Path2D();
+      const g = inset(t);
+      clip.roundRect(t.x + g, t.y + g, t.w - g * 2, t.h - g * 2, radius(t));
+      for (let j = i + 1; j < tiles.length && tiles[j].parent === i; j++) {
+        const k = tiles[j];
+        clip.rect(k.x, k.y, k.w, k.h);
+      }
+      ctx.clip(clip, "evenodd");
+      const rise = dark ? c.light : c.bottom;
+      const level = t.y + t.h * (1.05 - 0.7 * p);
+      const fill = ctx.createLinearGradient(0, level - t.h * 0.3, 0, level + t.h * 0.3);
+      fill.addColorStop(0, rise + "00");
+      fill.addColorStop(1, rise + alpha(0.92 * p));
+      ctx.fillStyle = fill;
+      ctx.fillRect(t.x, t.y, t.w, t.h);
+      if (dark && pointer && i === hover) {
+        const reach = Math.max(70, Math.min(280, Math.max(t.w, t.h) * 0.6));
+        const light = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, reach);
+        light.addColorStop(0, "#ffffff" + alpha(HOVER_LIFT * p));
+        light.addColorStop(1, "#ffffff00");
+        ctx.fillStyle = light;
+        ctx.fillRect(t.x, t.y, t.w, t.h);
+      }
+      ctx.restore();
     }
-    ctx.restore();
+  }
+}
+
+/** The rim of the tiles under the pointer, and rings for the selected ones. */
+export function paintRings(
+  ctx: CanvasRenderingContext2D,
+  tiles: Tile[],
+  lit: Map<number, number>,
+  selected: (path: string) => boolean,
+  theme: Theme,
+) {
+  const ui = UI[theme];
+  for (const [i, raw] of lit) {
+    const t = tiles[i];
+    if (!t || raw <= 0) continue;
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = theme === "dark" ? "#ffffffd9" : "#15161ad9";
-    tileBox(ctx, lit, -0.75);
+    ctx.strokeStyle = (theme === "dark" ? "#ffffff" : "#15161a") + alpha(0.9 * ease(raw));
+    tileBox(ctx, t, -0.75);
     ctx.stroke();
   }
   for (let i = 0; i < tiles.length; i++) {

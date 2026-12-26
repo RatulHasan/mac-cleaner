@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINDS } from "./api";
+import { PANE, paneColor } from "./paint";
 import { contrast, hex, HOVER_LIFT, MAX_TILE_DEPTH, oklch, over, SPECIAL, swatch, tileColor, UI, type Theme } from "./tokens";
 
 const THEMES: Theme[] = ["dark", "light"];
@@ -36,6 +37,30 @@ describe("colour", () => {
       expect(contrast(s.ink, s.stripe)).toBeGreaterThanOrEqual(AA);
     }
     console.log(`lowest tile text contrast: ${worst.toFixed(2)}:1 over ${rows.length} tiles`);
+  });
+
+  it("keeps AA contrast on a tile inside a folder of any other kind, pointer included", () => {
+    let worst = Infinity;
+    for (const theme of THEMES) {
+      for (const outer of KINDS) {
+        const folder = tileColor(outer, 0, theme);
+        for (const inner of KINDS) {
+          const c = tileColor(inner, 1, theme);
+          // The pane is a wash over the folder, so the text sits on a mix of the two; on
+          // hover the pane rises toward its own brightest colour.
+          const rise = theme === "dark" ? c.light : c.bottom;
+          for (const under of [folder.top, folder.bottom, folder.light]) {
+            const pane = over(paneColor(c, theme), under, PANE);
+            for (const ground of [pane, rise]) {
+              const ratio = Math.min(contrast(c.ink, ground), contrast(c.ink, over("#ffffff", ground, HOVER_LIFT)));
+              worst = Math.min(worst, ratio);
+              expect(ratio, `${theme} ${inner} in ${outer}`).toBeGreaterThanOrEqual(AA);
+            }
+          }
+        }
+      }
+    }
+    console.log(`lowest contrast inside a folder: ${worst.toFixed(2)}:1`);
   });
 
   it("keeps interface text and marks readable", () => {

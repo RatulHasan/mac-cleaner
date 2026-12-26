@@ -1103,8 +1103,16 @@ main {
   transition: transform 0.34s var(--ease), opacity 0.34s var(--ease);
 }
 .stage .rings,
+.stage .glow,
 .stage .ghost {
   pointer-events: none;
+}
+/* The hover layer may only move a pixel away from the colour of the text under it. */
+.stage .glow {
+  mix-blend-mode: lighten;
+}
+:root[data-theme="light"] .stage .glow {
+  mix-blend-mode: darken;
 }
 .stage-state {
   position: absolute;

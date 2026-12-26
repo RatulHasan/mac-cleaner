@@ -12,10 +12,18 @@ export interface Tile extends Rect {
   header: number;
 }
 
-/** The name strip of an open folder: taller at the top level, where the names are larger. */
-export const HEADER = 28;
-const HEADER_INNER = 21;
-const PAD = 3;
+/**
+ * The top of an open folder, where its name and size sit. A large folder gets room for a
+ * large figure; a small one gets a single line.
+ */
+export const HEADER_BIG = 82;
+export const HEADER = 30;
+const PAD = 5;
+
+/** A tile large enough to carry its name, and so to be pointed at on its own. */
+export function labelled(t: { w: number; h: number }): boolean {
+  return t.w >= 46 && t.h >= 22;
+}
 
 /** Tiles that stand for something other than one file or folder have no path of their own. */
 export function hasPath(node: VNode): boolean {
@@ -41,8 +49,10 @@ function place(nodes: VNode[], dir: string, rect: Rect, depth: number, parent: n
     if (r.w < 1 || r.h < 1) continue;
     const path = hasPath(node) ? join(dir, node.n) : dir;
     const kids = node.c;
-    const open = !!kids && kids.length > 0 && r.w >= 48 && r.h >= 40;
-    const header = open && r.w >= 64 && r.h >= 58 ? (depth === 0 && r.w >= 120 && r.h >= 90 ? HEADER : HEADER_INNER) : 0;
+    // A folder shows what is in it, one level down. Deeper levels are a double-click away,
+    // so every tile stays large enough to read.
+    const open = depth === 0 && !!kids && kids.length > 0 && r.w >= 96 && r.h >= 84;
+    const header = !open ? 0 : r.w >= 210 && r.h >= 200 ? HEADER_BIG : HEADER;
     const index = out.length;
     out.push({ x: r.x, y: r.y, w: r.w, h: r.h, node, path, depth, parent, header: open ? header : 0 });
     if (open) {
@@ -62,11 +72,16 @@ export function isOpen(tiles: Tile[], index: number): boolean {
   return index + 1 < tiles.length && tiles[index + 1].parent === index;
 }
 
-/** The deepest tile under a point. */
+/**
+ * The tile under a point. A sliver too small to carry a name answers for its folder, so the
+ * pointer never lands on something that cannot say what it is.
+ */
 export function hit(tiles: Tile[], x: number, y: number): number {
   for (let i = tiles.length - 1; i >= 0; i--) {
     const t = tiles[i];
-    if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) return i;
+    if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) {
+      return t.parent >= 0 && !labelled(t) ? t.parent : i;
+    }
   }
   return -1;
 }

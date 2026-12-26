@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import type { VNode } from "../lib/api";
 import { share, sizeText } from "../lib/format";
 import { hit, isOpen, layout, neighbour, type Direction, type Tile } from "../lib/layout";
-import { paint, paintRings, type Pointer } from "../lib/paint";
+import { paint, paintGlow, paintRings, type Pointer } from "../lib/paint";
 import { covered, isInside } from "../lib/selection";
 import type { Rect } from "../lib/squarify";
 import type { Theme } from "../lib/tokens";
@@ -58,11 +58,15 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
   const stage = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
   const rings = useRef<HTMLCanvasElement>(null);
+  const glow = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const hover = useRef(-1);
   const pointer = useRef<Pointer | null>(null);
   const frame = useRef(0);
+  // How far each tile is into its hover, 0 to 1. Tiles ease in and out on their own.
+  const lit = useRef(new Map<number, number>());
+  const stamp = useRef(0);
   const pending = useRef<{ direction: "in" | "out"; path: string; rect: Rect | null } | null>(null);
   const shownPath = useRef(rootPath);
   const [spoken, setSpoken] = useState("");
@@ -116,7 +120,39 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, box.w, box.h);
     const sel = live.current.props.selected;
-    paintRings(ctx, live.current.tiles, hover.current, (p) => covered(sel, p), reducedMotion() ? null : pointer.current, theme);
+    paintRings(ctx, live.current.tiles, lit.current, (p) => covered(sel, p), theme);
+    const g = glow.current?.getContext("2d");
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, box.w, box.h);
+    paintGlow(g, live.current.tiles, lit.current, hover.current, reducedMotion() ? null : pointer.current, theme);
+  };
+
+  /** Move every lit tile one frame toward where it is going. True while any is still moving. */
+  const step = (now: number): boolean => {
+    const dt = stamp.current ? Math.min(64, now - stamp.current) : 16;
+    stamp.current = now;
+    const still = reducedMotion();
+    let moving = false;
+    for (const [i, p] of lit.current) {
+      const goal = i === hover.current ? 1 : 0;
+      const next = still ? goal : goal > p ? Math.min(1, p + dt / 220) : Math.max(0, p - dt / 320);
+      if (next <= 0) lit.current.delete(i);
+      else lit.current.set(i, next);
+      if (next !== goal) moving = true;
+    }
+    return moving;
+  };
+
+  const run = () => {
+    if (frame.current) return;
+    frame.current = requestAnimationFrame((now) => {
+      frame.current = 0;
+      const moving = step(now);
+      drawRings();
+      if (moving) run();
+      else stamp.current = 0;
+    });
   };
 
   // Paint the tiles. Hover and selection live on their own canvas so this runs only when
@@ -124,9 +160,10 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
   useLayoutEffect(() => {
     const c = base.current;
     const r = rings.current;
-    if (!c || !r || box.w === 0) return;
+    const gl = glow.current;
+    if (!c || !r || !gl || box.w === 0) return;
     const dpr = window.devicePixelRatio || 1;
-    for (const canvas of [c, r]) {
+    for (const canvas of [c, r, gl]) {
       if (canvas.width !== box.w * dpr || canvas.height !== box.h * dpr) {
         canvas.width = box.w * dpr;
         canvas.height = box.h * dpr;
@@ -137,6 +174,7 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     ctx.clearRect(0, 0, box.w, box.h);
     paint(ctx, tiles, { theme });
     hover.current = -1;
+    lit.current.clear();
     drawRings();
 
     const zoom = pending.current;
@@ -197,17 +235,14 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     return hit(tiles, e.clientX - r.left, e.clientY - r.top);
   };
 
-  // The light follows the pointer, so the rings are redrawn once a frame while it moves.
+  // The light follows the pointer, so the rings are redrawn once a frame while it moves or
+  // while a tile is easing in or out.
   const setHover = (i: number, at: Pointer | null) => {
     pointer.current = at;
     const changed = i !== hover.current;
     hover.current = i;
-    if (!frame.current) {
-      frame.current = requestAnimationFrame(() => {
-        frame.current = 0;
-        drawRings();
-      });
-    }
+    if (i >= 0 && !lit.current.has(i)) lit.current.set(i, 0.001);
+    run();
     if (changed) props.onHover(i >= 0 ? tiles[i] : null);
   };
 
@@ -279,6 +314,7 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     >
       <canvas ref={base} />
       <canvas ref={ghost} className="ghost" style={{ display: "none" }} />
+      <canvas ref={glow} className="glow" />
       <canvas ref={rings} className="rings" />
       <div className="sr-only" aria-live="polite">
         {spoken}

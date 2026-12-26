@@ -41,6 +41,18 @@ export async function runDemo(spec: string) {
   switch (screen) {
     case "map":
       return s.go("map");
+    case "hover":
+    case "hover-in": {
+      // Rest the pointer on a tile, to look at the hover without a hand on the mouse.
+      s.go("map");
+      await new Promise((r) => setTimeout(r, 900));
+      const stage = document.querySelector(".stage");
+      if (!stage) return;
+      const r = stage.getBoundingClientRect();
+      const [fx, fy] = screen === "hover" ? [0.2, 0.06] : [0.12, 0.45];
+      stage.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: r.left + r.width * fx, clientY: r.top + r.height * fy }));
+      return;
+    }
     case "map-in":
       return s.openMap(`${home}/Movies`, { path: `${home}/Movies/Iceland trip.mov`, size: 380e6 });
     case "find":
