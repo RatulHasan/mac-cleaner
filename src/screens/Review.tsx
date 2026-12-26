@@ -303,6 +303,9 @@ export function Review() {
       {asking && !removing && (
         <div className="ask-scrim" onClick={() => setAsking(false)}>
           <div className="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text" onClick={(e) => e.stopPropagation()}>
+            <div className="ask-icon" aria-hidden>
+              <Icon name="trash" size={26} />
+            </div>
             <h2 id="ask-title">
               {anyForGood ? "Remove" : "Move"} <Amount bytes={total} /> {anyForGood ? "now?" : "to the Trash?"}
             </h2>
@@ -315,11 +318,11 @@ export function Review() {
                 : "You can put it back from the Trash."}
             </p>
             <div className="ask-foot">
-              <button className="btn large" autoFocus onClick={() => setAsking(false)}>
-                Cancel
-              </button>
-              <button className="btn large danger" onClick={() => void remove(plan)}>
+              <button className="btn danger" onClick={() => void remove(plan)}>
                 {anyForGood ? "Remove" : "Move to Trash"}
+              </button>
+              <button className="btn" autoFocus onClick={() => setAsking(false)}>
+                Cancel
               </button>
             </div>
           </div>

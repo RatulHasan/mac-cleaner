@@ -89,8 +89,8 @@ impl Method {
     /// What Review says will happen.
     pub fn label(&self) -> &'static str {
         match self {
-            Method::Trash => "Moved to the Trash",
-            Method::TrashContents => "Contents moved to the Trash; the folder stays",
+            Method::Trash => "Goes to the Trash",
+            Method::TrashContents => "Contents go to the Trash; the folder stays",
             Method::Delete => "Deleted for good",
             Method::Empty => "Emptied and deleted for good; the folder stays",
             Method::Truncate => "Logs cut to zero; the files stay",

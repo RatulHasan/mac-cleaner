@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import {
   api,
@@ -84,6 +85,8 @@ function resolve(setting: string): Theme {
 export function applyTheme(theme: Theme) {
   const root = document.documentElement;
   root.dataset.theme = theme;
+  // The window itself follows, so the sidebar material and the title bar buttons match.
+  void getCurrentWindow().setTheme(theme).catch(() => {});
   for (const [name, value] of Object.entries(UI[theme])) {
     root.style.setProperty(`--${name.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`, value);
   }
