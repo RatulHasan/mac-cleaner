@@ -16,6 +16,34 @@ read the list and pressed the button.
 Tauri 2, Rust for everything that touches the disk, React and TypeScript for the window.
 Mac only.
 
+## The story behind it
+
+Mac Cleaner began as a shell function called `cleandisk` in my `.zshrc`.
+
+My disk kept filling up with things I never chose to keep: Rust `target` folders,
+`node_modules` in projects I had not opened for months, Xcode build data, app caches,
+Homebrew downloads. So I wrote a command that found them, measured each one, and let me
+move through the list with the arrow keys, tick with space and confirm with enter. It
+only ever listed what rebuilds or downloads again by itself.
+
+```
+❯ [✔]  9.8G  ~/Sites/app/src-tauri/target          Rust build — next build slower
+  [✔]  4.1G  ~/Library/Caches                      All app caches — quit browsers/IDEs first
+  [ ]  2.3G  node_modules in 14 projects idle 60+ days   npm/pnpm install restores
+
+  2 selected · 13.9G   ↑/↓ move · space tick · a all · enter confirm · q quit
+```
+
+It worked, and I used it for a long time. But it had three limits. It deleted with `rm`,
+so one wrong tick was final. A list of paths could not show where the rest of the space
+had gone. And nobody but me could use it.
+
+Mac Cleaner is that command grown into an app. The idea is the same: show what is safe,
+let the person tick, ask before anything happens. What changed is everything around it.
+Removal goes to the Trash. A map shows the whole disk, not only the known places. And the
+caution I kept in my head while typing is now written into the code as rules it cannot
+break.
+
 ## What it does
 
 - **Clean**: app caches, logs, Xcode data, build output, package caches, browser caches,
