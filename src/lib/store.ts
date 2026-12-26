@@ -59,6 +59,7 @@ interface State {
   cancel(): void;
   loadFindings(): Promise<void>;
   tick(id: string, on: boolean): void;
+  tickMany(ids: string[], on: boolean): void;
   openMap(path: string, select?: Picked): void;
   select(item: Picked, additive: boolean): void;
   clearSelection(): void;
@@ -191,6 +192,10 @@ export const useApp = create<State>((set, get) => ({
 
   tick(id, on) {
     set((s) => ({ ticked: on ? [...new Set([...s.ticked, id])] : s.ticked.filter((t) => t !== id) }));
+  },
+
+  tickMany(ids, on) {
+    set((s) => ({ ticked: on ? [...new Set([...s.ticked, ...ids])] : s.ticked.filter((t) => !ids.includes(t)) }));
   },
 
   openMap(path, select) {

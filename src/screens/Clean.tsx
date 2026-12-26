@@ -352,25 +352,45 @@ export function Clean() {
             // When every row says the same thing, say it once for the group.
             const shared = rows.length > 1 && rows.every((f) => f.what === rows[0].what && f.after === rows[0].after);
             const shut = folded.includes(g.id);
-            const on = rows.filter((f) => f.status.state === "ready" && ticked.includes(f.id)).length;
+            const ready = rows.filter((f) => f.status.state === "ready");
+            const on = ready.filter((f) => ticked.includes(f.id)).length;
+            const safe = ready.filter((f) => f.risk === "safe").map((f) => f.id);
+            const open = () => save(folded.filter((id) => id !== g.id));
             // Option-click folds or opens every group at once, as in a Finder list.
             const fold = (e: MouseEvent) => {
               if (e.altKey) save(shut ? [] : groups.map((x) => x.id));
-              else save(shut ? folded.filter((id) => id !== g.id) : [...folded, g.id]);
+              else if (shut) open();
+              else save([...folded, g.id]);
+            };
+            // The heading's box never ticks what a person should look at first: it ticks the
+            // safe rows, and where there are none it opens the group so they choose row by row.
+            const tickGroup = (want: boolean) => {
+              if (!want) app.tickMany(ready.map((f) => f.id), false);
+              else if (safe.length > 0) app.tickMany(safe, true);
+              else open();
             };
             return (
               <section className={`group ${shut ? "shut" : ""}`} key={g.id} aria-label={g.name}>
-                <button className="group-head" aria-expanded={!shut} aria-controls={`group-${g.id}`} onClick={fold}>
-                  <span className="fold" aria-hidden>
+                <div className="group-head">
+                  {/* The same action as the heading beside it, so the keyboard meets it once. */}
+                  <button className="fold" tabIndex={-1} aria-hidden onClick={fold}>
                     <Icon name="chevron" size={11} />
-                  </span>
-                  <GroupIcon kind={g.kind} icon={g.icon} />
-                  <h3>{g.name}</h3>
-                  <small>
-                    {rows.length} {rows.length === 1 ? "place" : "places"} · {on} ticked
-                  </small>
-                  <Amount bytes={sum} />
-                </button>
+                  </button>
+                  <Check
+                    checked={on === 0 ? false : on === ready.length ? true : "mixed"}
+                    disabled={ready.length === 0}
+                    label={`${g.name}: ${on} of ${ready.length} ticked`}
+                    onChange={tickGroup}
+                  />
+                  <button className="group-fold" aria-expanded={!shut} aria-controls={`group-${g.id}`} onClick={fold}>
+                    <GroupIcon kind={g.kind} icon={g.icon} />
+                    <h3>{g.name}</h3>
+                    <small>
+                      {rows.length} {rows.length === 1 ? "place" : "places"} · {on} ticked
+                    </small>
+                    <Amount bytes={sum} />
+                  </button>
+                </div>
                 {!shut && shared && (
                   <p className="group-what">
                     {rows[0].what} {rows[0].after}

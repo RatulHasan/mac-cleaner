@@ -82,6 +82,7 @@ const ICONS: Record<string, ReactNode> = {
   back: <path d="M10 3.5L5.5 8l4.5 4.5" />,
   close: <path d="M4 4l8 8M12 4l-8 8" />,
   check: <path d="M3 8.5l3.2 3.2L13 4.8" />,
+  dash: <path d="M4 8h8" />,
   lock: (
     <>
       <rect x="3.25" y="7" width="9.5" height="6.75" rx="1.5" />
@@ -143,7 +144,8 @@ export function Check({
   label,
   disabled,
 }: {
-  checked: boolean;
+  /** "mixed" is a group with some of its rows ticked: a dash, as in any Mac list. */
+  checked: boolean | "mixed";
   onChange: (on: boolean) => void;
   label: string;
   disabled?: boolean;
@@ -156,9 +158,9 @@ export function Check({
       aria-label={label}
       disabled={disabled}
       className={`check ${checked ? "on" : ""}`}
-      onClick={() => onChange(!checked)}
+      onClick={() => onChange(checked === false)}
     >
-      {checked && <Icon name="check" size={12} />}
+      {checked && <Icon name={checked === "mixed" ? "dash" : "check"} size={12} />}
     </button>
   );
 }
