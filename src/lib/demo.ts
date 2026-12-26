@@ -25,7 +25,13 @@ function whenScanned(): Promise<void> {
   });
 }
 
+// React's development double-mount would otherwise run a demo twice, and the second
+// review would replace the plan the first one is about to remove.
+let ran = false;
+
 export async function runDemo(spec: string) {
+  if (ran) return;
+  ran = true;
   const [screen, theme] = spec.split(":");
   if (theme === "light" || theme === "dark") {
     applyTheme(theme);

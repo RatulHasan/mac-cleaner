@@ -362,6 +362,15 @@ struct Plan {
 #[tauri::command]
 async fn plan_removal(state: Shared<'_>, request: Request) -> Result<Plan, String> {
     let state = state.inner().clone();
+    // Recorded as the request arrives, not when its dry run ends: two requests close
+    // together can finish in either order, and the one asked for last must be the one
+    // that can be removed.
+    let token = format!("plan-{}", state.next_id.fetch_add(1, Relaxed));
+    {
+        let mut plans = state.plans.lock().map_err(|e| e.to_string())?;
+        plans.clear();
+        plans.insert(token.clone(), request.clone());
+    }
     tauri::async_runtime::spawn_blocking(move || {
         let ctx = state.ctx();
         let findings = state.evaluate();
@@ -373,11 +382,6 @@ async fn plan_removal(state: Shared<'_>, request: Request) -> Result<Plan, Strin
             Mode::DryRun,
             &|_, _, _| {},
         );
-        let token = format!("plan-{}", state.next_id.fetch_add(1, Relaxed));
-        if let Ok(mut plans) = state.plans.lock() {
-            plans.clear();
-            plans.insert(token.clone(), request);
-        }
         Plan {
             token,
             outcome,
