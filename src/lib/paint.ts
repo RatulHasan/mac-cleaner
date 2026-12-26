@@ -32,7 +32,7 @@ export function radius(t: { w: number; h: number; depth: number }): number {
 }
 
 /** The gap a tile leaves on each side. */
-function inset(t: Tile): number {
+export function inset(t: Tile): number {
   return t.depth === 0 ? 2.5 : 1.5;
 }
 
@@ -68,6 +68,8 @@ export interface Pointer {
 
 export interface PaintOptions {
   theme: Theme;
+  /** True when the bodies of the top tiles are drawn elsewhere (`liquid.ts`): text only here. */
+  glass?: boolean;
 }
 
 /** A size as a large figure with a small unit after it. Returns the width drawn. */
@@ -122,7 +124,7 @@ export interface Live {
 }
 
 /** A steady number from a name, so each tile's water sits a little differently. */
-function seedOf(text: string): number {
+export function seedOf(text: string): number {
   let n = 7;
   for (let i = 0; i < text.length; i++) n = (n * 31 + text.charCodeAt(i)) % 6283;
   return n / 1000;
@@ -137,6 +139,28 @@ function textFoot(w: number, h: number): number {
     return pad + namePx * 1.24 + px + 12;
   }
   return h >= 40 ? 46 : h;
+}
+
+/**
+ * Where the water sits in a tile `w` by `h`, or null when the tile is too small to hold
+ * any. `level` is the resting line, measured from the tile's top; `reach` is the most the
+ * surface can ever rise above it, swell, wake and far edge included. The line is placed so
+ * that the reach ends under the text.
+ */
+export function waterShape(w: number, h: number) {
+  if (w < 46 || h < 64) return null;
+  const calm = Math.min(h * 0.06, 14);
+  const swell = Math.min(h * 0.045, 11);
+  const lift = h * 0.03;
+  // Seen from a little above, the surface has a far edge: the lip.
+  const lip = Math.max(2, Math.min(9, w * 0.018 + 2.5));
+  // The pointer presses the surface down where it is; the water it moves rises either side.
+  const press = Math.min(18, h * 0.08);
+  const pressWide = Math.max(14, Math.min(54, w * 0.12));
+  const reach = calm * 1.9 + swell * 1.7 + lift + lip + press * 0.45;
+  const level = Math.max(textFoot(w, h) + reach, h * 0.58);
+  if (level + calm + 6 > h) return null;
+  return { level, reach, calm, swell, lift, lip, press, pressWide };
 }
 
 /**
@@ -156,22 +180,14 @@ function water(
   dark: boolean,
   live: Live | null,
 ) {
-  if (w < 46 || h < 64) return;
+  const shape = waterShape(w, h);
+  if (!shape) return;
   const e = live?.energy ?? 0;
   const time = live?.time ?? 0;
-  const calm = Math.min(h * 0.06, 14);
-  const swell = Math.min(h * 0.045, 11);
-  const lift = h * 0.03;
-  // Seen from a little above, the surface has a far edge: the lip.
-  const lip = Math.max(2, Math.min(9, w * 0.018 + 2.5));
-  // The pointer presses the surface down where it is; the water it moves rises either side.
-  const press = live?.pointer ? Math.min(18, h * 0.08) : 0;
+  const { calm, swell, lift, lip, pressWide } = shape;
+  const press = live?.pointer ? shape.press : 0;
   const pressAt = live?.pointer?.x ?? 0;
-  const pressWide = Math.max(14, Math.min(54, w * 0.12));
-  // The highest the surface can ever reach above its resting line.
-  const reach = calm * 1.9 + swell * 1.5 + lift + lip + press * 0.45;
-  const level = y + Math.max(textFoot(w, h) + reach, h * 0.58);
-  if (level + calm + 6 > y + h) return;
+  const level = y + shape.level;
   const seed = seedOf(t.node.n);
   const span = Math.max(140, w * 1.25);
   const k = (Math.PI * 2) / span;
@@ -242,7 +258,7 @@ function water(
 }
 
 /** Draw one tile. `live` is given while the pointer is on it. */
-export function paintTile(ctx: CanvasRenderingContext2D, tiles: Tile[], i: number, theme: Theme, live: Live | null = null) {
+export function paintTile(ctx: CanvasRenderingContext2D, tiles: Tile[], i: number, theme: Theme, live: Live | null = null, glass = false) {
   const special = SPECIAL[theme];
   const ui = UI[theme];
   const dark = theme === "dark";
@@ -262,8 +278,12 @@ export function paintTile(ctx: CanvasRenderingContext2D, tiles: Tile[], i: numbe
   const r = radius(t);
   const big = w >= 56 && h >= 40;
 
+  // With glass on, this tile's body, light and rim are already on the layer below.
+  const bare = glass && t.depth === 0 && !isSpecial;
   box(ctx, x, y, w, h, r);
-  if (isSpecial) {
+  if (bare) {
+    // Text only.
+  } else if (isSpecial) {
     ctx.fillStyle = special.fill;
     ctx.fill();
     if (w > 6 && h > 6) {
@@ -310,7 +330,7 @@ export function paintTile(ctx: CanvasRenderingContext2D, tiles: Tile[], i: numbe
     }
     if (t.depth === 0) water(ctx, t, x, y, w, h, r, c, dark, live);
   }
-  if (live && live.energy > 0 && live.pointer && !isSpecial && !open && Math.min(w, h) >= 30) {
+  if (!bare && live && live.energy > 0 && live.pointer && !isSpecial && !open && Math.min(w, h) >= 30) {
     // A soft light under the pointer. It is drawn before the text and stays within the
     // lift the contrast test allows for.
     ctx.save();
@@ -326,7 +346,7 @@ export function paintTile(ctx: CanvasRenderingContext2D, tiles: Tile[], i: numbe
   }
 
   // A hairline that catches the light along the top edge.
-  if (!isSpecial && w >= 14 && h >= 14) {
+  if (!bare && !isSpecial && w >= 14 && h >= 14) {
     ctx.save();
     box(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, r - 0.5));
     if (t.depth > 0) {
@@ -431,7 +451,7 @@ export function paintTile(ctx: CanvasRenderingContext2D, tiles: Tile[], i: numbe
 
 /** Draw every tile. The context is already scaled for the display. */
 export function paint(ctx: CanvasRenderingContext2D, tiles: Tile[], opts: PaintOptions) {
-  for (let i = 0; i < tiles.length; i++) paintTile(ctx, tiles, i, opts.theme);
+  for (let i = 0; i < tiles.length; i++) paintTile(ctx, tiles, i, opts.theme, null, opts.glass);
 }
 
 /** A small dot beside the name: a rule on the Clean screen can clear this. */
@@ -449,7 +469,7 @@ function mark(ctx: CanvasRenderingContext2D, t: Tile, cx: number, cy: number, ui
   ctx.restore();
 }
 
-function ease(p: number): number {
+export function ease(p: number): number {
   return 1 - (1 - p) * (1 - p) * (1 - p);
 }
 
@@ -467,6 +487,7 @@ export function paintRings(
   pointer: Pointer | null,
   time: number,
   theme: Theme,
+  glass = false,
 ) {
   const ui = UI[theme];
   for (const [i, raw] of lit) {
@@ -474,7 +495,7 @@ export function paintRings(
     if (!t || raw <= 0) continue;
     const energy = ease(raw);
     // A folder showing its contents keeps them as drawn; it gets the rim only.
-    if (!isOpen(tiles, i)) paintTile(ctx, tiles, i, theme, { energy, time, pointer: i === hover ? pointer : null });
+    if (!glass && !isOpen(tiles, i)) paintTile(ctx, tiles, i, theme, { energy, time, pointer: i === hover ? pointer : null });
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = (theme === "dark" ? "#ffffff" : "#15161a") + alpha(0.9 * energy);
     tileBox(ctx, t, -0.75);

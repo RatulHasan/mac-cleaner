@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import type { VNode } from "../lib/api";
 import { share, sizeText } from "../lib/format";
 import { hit, isOpen, layout, neighbour, type Direction, type Tile } from "../lib/layout";
+import { Liquid } from "../lib/liquid";
 import { paint, paintRings, type Pointer } from "../lib/paint";
 import { covered, isInside } from "../lib/selection";
 import type { Rect } from "../lib/squarify";
@@ -59,6 +60,14 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
   const { root, rootPath, theme, selected } = props;
   const stage = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
+  // Glass and water are drawn on the graphics card, under the text. Without it, the text
+  // canvas draws the tiles whole.
+  const glass = useRef<HTMLCanvasElement>(null);
+  const liquid = useRef<Liquid | null>(null);
+  const [hasGlass, setHasGlass] = useState(true);
+  // Seconds of motion so far. It stands still while nothing moves, so water picks up
+  // where it left off.
+  const clock = useRef(0);
   const rings = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -85,7 +94,9 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
       const g = ghost.current;
       g.width = base.current.width;
       g.height = base.current.height;
-      g.getContext("2d")?.drawImage(base.current, 0, 0);
+      const snap = g.getContext("2d");
+      if (glass.current && liquid.current) snap?.drawImage(glass.current, 0, 0);
+      snap?.drawImage(base.current, 0, 0);
       const t = direction === "in" ? live.current.tiles.find((x) => x.path === fromPath && x.node.t !== "o") : null;
       pending.current = { direction, path: fromPath, rect: t ? { x: t.x, y: t.y, w: t.w, h: t.h } : null };
     },
@@ -122,7 +133,9 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     ctx.clearRect(0, 0, box.w, box.h);
     const sel = live.current.props.selected;
     const still = reducedMotion();
-    paintRings(ctx, live.current.tiles, lit.current, hover.current, (p) => covered(sel, p), still ? null : pointer.current, still ? 0 : performance.now() / 1000, theme);
+    const at = still ? null : pointer.current;
+    paintRings(ctx, live.current.tiles, lit.current, hover.current, (p) => covered(sel, p), at, clock.current, theme, !!liquid.current);
+    liquid.current?.draw(box.w, box.h, { lit: lit.current, hover: hover.current, pointer: at, clock: clock.current });
   };
 
   /** Move every lit tile one frame toward where it is going. True while any is still moving. */
@@ -130,6 +143,7 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     const dt = stamp.current ? Math.min(64, now - stamp.current) : 16;
     stamp.current = now;
     const still = reducedMotion();
+    if (!still) clock.current += dt / 1000;
     let moving = false;
     for (const [i, p] of lit.current) {
       const goal = i === hover.current ? 1 : 0;
@@ -153,6 +167,26 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     });
   };
 
+  useLayoutEffect(() => {
+    const el = glass.current;
+    if (!el) return;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      liquid.current = null;
+      setHasGlass(false);
+    };
+    try {
+      liquid.current = new Liquid(el);
+      el.addEventListener("webglcontextlost", lost);
+    } catch {
+      setHasGlass(false);
+    }
+    return () => {
+      el.removeEventListener("webglcontextlost", lost);
+      liquid.current = null;
+    };
+  }, []);
+
   // Paint the tiles. Hover and selection live on their own canvas so this runs only when
   // the tiles change.
   useLayoutEffect(() => {
@@ -160,7 +194,8 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     const r = rings.current;
     if (!c || !r || box.w === 0) return;
     const dpr = window.devicePixelRatio || 1;
-    for (const canvas of [c, r]) {
+    const under = liquid.current ? glass.current : null;
+    for (const canvas of under ? [c, r, under] : [c, r]) {
       if (canvas.width !== box.w * dpr || canvas.height !== box.h * dpr) {
         canvas.width = box.w * dpr;
         canvas.height = box.h * dpr;
@@ -169,7 +204,8 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     const ctx = c.getContext("2d")!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, box.w, box.h);
-    paint(ctx, tiles, { theme });
+    liquid.current?.set(tiles, theme);
+    paint(ctx, tiles, { theme, glass: !!liquid.current });
     hover.current = -1;
     lit.current.clear();
     drawRings();
@@ -197,33 +233,41 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     g.style.display = "block";
     g.style.transform = "none";
     g.style.opacity = "1";
-    c.style.transform = baseStart;
-    c.style.opacity = "0";
+    const moved = under ? [c, under] : [c];
+    for (const m of moved) {
+      m.classList.remove("anim");
+      m.style.transform = baseStart;
+      m.style.opacity = "0";
+    }
     r.style.opacity = "0";
     // Read layout once so the start state is committed before the transition begins.
     void c.offsetWidth;
-    c.classList.add("anim");
     g.classList.add("anim");
     g.style.transform = ghostEnd;
     g.style.opacity = "0";
-    c.style.transform = "none";
-    c.style.opacity = "1";
+    for (const m of moved) {
+      m.classList.add("anim");
+      m.style.transform = "none";
+      m.style.opacity = "1";
+    }
     const done = window.setTimeout(() => {
       g.style.display = "none";
-      c.classList.remove("anim");
+      for (const m of moved) m.classList.remove("anim");
       g.classList.remove("anim");
       r.style.opacity = "1";
     }, 320);
     return () => {
       window.clearTimeout(done);
       g.style.display = "none";
-      c.classList.remove("anim");
-      c.style.transform = "none";
-      c.style.opacity = "1";
+      for (const m of moved) {
+        m.classList.remove("anim");
+        m.style.transform = "none";
+        m.style.opacity = "1";
+      }
       r.style.opacity = "1";
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tiles, theme]);
+  }, [tiles, theme, hasGlass]);
 
   useEffect(drawRings, [selected, theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -309,6 +353,7 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
         if (i >= 0) props.onMenu(tiles[i], e.clientX, e.clientY);
       }}
     >
+      {hasGlass && <canvas ref={glass} className="glass" />}
       <canvas ref={base} />
       <canvas ref={ghost} className="ghost" style={{ display: "none" }} />
       <canvas ref={rings} className="rings" />

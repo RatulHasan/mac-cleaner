@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINDS } from "./api";
-import { PANE, paneColor } from "./paint";
+import { PANE, paneColor, waterShape } from "./paint";
 import { contrast, hex, HOVER_LIFT, MAX_TILE_DEPTH, oklch, over, SPECIAL, swatch, tileColor, UI, type Theme } from "./tokens";
 
 const THEMES: Theme[] = ["dark", "light"];
@@ -61,6 +61,29 @@ describe("colour", () => {
       }
     }
     console.log(`lowest contrast inside a folder: ${worst.toFixed(2)}:1`);
+  });
+
+  it("keeps the water under the name and size on a tile of any shape, at full swell", () => {
+    let held = 0;
+    for (let w = 40; w <= 1600; w += 13) {
+      for (let h = 40; h <= 1100; h += 11) {
+        const shape = waterShape(w, h);
+        if (!shape) continue;
+        held++;
+        // What the large and the small label need, as `paint.ts` sets them.
+        const big = w >= 132 && h >= 96;
+        const pad = Math.min(18, 10 + w * 0.02);
+        const namePx = w >= 260 && h >= 170 ? 15 : 13;
+        const figure = Math.round(Math.max(20, Math.min(60, w * 0.17, h * 0.26)));
+        const textEnds = big ? pad + namePx * 1.24 + figure : 38;
+        const highest = shape.level - shape.reach;
+        expect(highest, `${w}x${h}`).toBeGreaterThanOrEqual(textEnds);
+        // The reach covers everything that can lift the surface.
+        const { calm, swell, lift, lip, press } = shape;
+        expect(shape.reach).toBeGreaterThanOrEqual(calm * 1.9 + swell * 1.68 + lift + lip + press * 0.446);
+      }
+    }
+    expect(held).toBeGreaterThan(5000);
   });
 
   it("keeps interface text and marks readable", () => {
