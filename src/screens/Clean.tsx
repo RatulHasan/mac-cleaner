@@ -216,7 +216,7 @@ export function Clean() {
             <div>
               <Icon name="trash" size={18} />
               <span>
-                <b>Trash first</b>Your own files go to the Trash, so you can put them back.
+                <b>Trash, not delete</b>What you remove goes to the Trash, so you can put it back.
               </span>
             </div>
             <div>

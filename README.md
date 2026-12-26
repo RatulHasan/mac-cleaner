@@ -38,8 +38,11 @@ All screenshots show a pretend home folder made by `scripts/fixture-home.py`.
 ## What it will not do
 
 - Remove anything without the Review screen, a button press and a second "are you sure".
-- Delete for good, except for rule kinds that say so (caches, build output); Review then
-  says "deleted for good". Everything else goes to the Trash.
+- Delete your files for good. Everything a rule or the map removes, caches and build
+  output included, is moved to the Trash and can be put back. The only exceptions cannot
+  go through the Trash and Review marks each "deleted for good": emptying the Trash
+  itself, service logs cut to zero, and what Homebrew, Docker, Xcode's simulator tool or
+  the Telescope rule remove.
 - Empty the Trash unless you tick the Trash row yourself.
 - Touch `/System`, `/usr`, `/bin`, `/sbin`, app bundles, the standard home folders
   themselves, Keychains, Mail, Messages, Photos libraries, iCloud Drive, `.ssh`, `.gnupg`,

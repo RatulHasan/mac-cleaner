@@ -177,6 +177,40 @@ fn empty_folder(dir: &Path, dev: u64, st: &mut Stats) -> bool {
 
 /// Cut every regular file under `dir` to zero length. A service that has a log open keeps
 /// writing to the same file.
+/// Move everything inside `dir` to the Trash and keep `dir`. A link is moved as a link,
+/// never followed, and anything on another disk is left where it is.
+fn trash_contents(env: &dyn Env, dir: &Path, dev: u64, trashed: &mut u64, st: &mut Stats) -> bool {
+    let Ok(entries) = fs::read_dir(dir) else {
+        st.fail(dir, "could not be read");
+        return false;
+    };
+    let mut all = true;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(md) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if md.dev() != dev {
+            st.fail(&path, "is on another disk");
+            all = false;
+            continue;
+        }
+        let size = if md.file_type().is_symlink() {
+            0
+        } else {
+            measure(&path).0
+        };
+        match env.trash(&path) {
+            Ok(()) => *trashed += size,
+            Err(why) => {
+                st.fail(&path, &why);
+                all = false;
+            }
+        }
+    }
+    all
+}
+
 fn truncate_files(dir: &Path, dev: u64, st: &mut Stats) -> bool {
     let rd = match fs::read_dir(dir) {
         Ok(rd) => rd,
@@ -232,7 +266,7 @@ fn rule_item(
         id: f.id.clone(),
         title: f.title.clone(),
         how: f.method.label().to_string(),
-        permanent: f.method != Method::Trash,
+        permanent: !matches!(f.method, Method::Trash | Method::TrashContents),
         paths: f.paths.iter().map(|p| show(ctx, p)).collect(),
         size: f.size,
         state: State::Planned,
@@ -272,7 +306,10 @@ fn rule_item(
     }
 
     // Resolve and check every path now, whatever the mode.
-    let allow_root = matches!(f.method, Method::Empty | Method::Truncate);
+    let allow_root = matches!(
+        f.method,
+        Method::TrashContents | Method::Empty | Method::Truncate
+    );
     let mut checked: Vec<PathBuf> = Vec::new();
     for p in &f.paths {
         match guard::check_rule_path(ctx, p, &f.root, allow_root || f.method.is_tool()) {
@@ -357,6 +394,9 @@ fn rule_item(
                         false
                     }
                 }
+            }
+            Method::TrashContents => {
+                trash_contents(env, real, md.dev(), &mut item.trashed, &mut st)
             }
             Method::Delete => delete_tree(real, md.dev(), &mut st),
             Method::Empty => empty_folder(real, md.dev(), &mut st),
@@ -479,7 +519,15 @@ pub fn run(
         .collect();
 
     let mut seen = HashSet::new();
-    let rule_ids: Vec<&String> = request.rules.iter().filter(|id| seen.insert(*id)).collect();
+    let mut rule_ids: Vec<&String> = request.rules.iter().filter(|id| seen.insert(*id)).collect();
+    // Emptying the Trash comes first, so it takes only what was in the Trash when the person
+    // reviewed it. What this run moves there afterwards stays, and can be put back.
+    let empties_trash = |id: &&String| {
+        findings
+            .iter()
+            .any(|f| &f.id == *id && f.group == rules::Group::Trash)
+    };
+    rule_ids.sort_by_key(|id| !empties_trash(id));
     let total = rule_ids.len() + manual.len();
 
     for (i, id) in rule_ids.iter().enumerate() {
@@ -522,6 +570,9 @@ pub fn run(
             out.freed += item.freed;
             out.trashed += item.trashed;
         }
+    }
+    if mode == Mode::Real && out.trashed > 0 {
+        out.touched.push(ctx.home.join(".Trash"));
     }
     out
 }
@@ -770,6 +821,57 @@ mod tests {
     }
 
     #[test]
+    fn contents_go_to_the_trash_and_the_folder_stays() {
+        let w = world();
+        let h = w.ctx.home.clone();
+        let logs = h.join("Library/Logs");
+        write(&logs.join("App/app.log"), 100_000);
+        write(&logs.join("top.log"), 50_000);
+        let kept = h.join("Documents/keep.txt");
+        write(&kept, 10);
+        std::os::unix::fs::symlink(h.join("Documents"), logs.join("docs")).unwrap();
+        let f = [finding(
+            "logs",
+            Method::TrashContents,
+            &logs,
+            std::slice::from_ref(&logs),
+        )];
+        let out = go(&w, &f, &["logs"], &[], Mode::Real);
+        assert_eq!(out.items[0].state, State::Removed, "{out:?}");
+        assert!(!out.items[0].permanent);
+        assert!(logs.is_dir());
+        assert_eq!(fs::read_dir(&logs).unwrap().count(), 0);
+        assert!(h.join(".Trash/App/app.log").exists());
+        assert!(h.join(".Trash/top.log").exists());
+        // The link went as a link; what it pointed at is untouched.
+        assert!(kept.exists());
+        assert_eq!((out.freed, out.trashed >= 150_000), (0, true));
+    }
+
+    #[test]
+    fn emptying_the_trash_runs_first_and_spares_what_this_run_moves_there() {
+        let w = world();
+        let h = w.ctx.home.clone();
+        let trash = h.join(".Trash");
+        write(&trash.join("old.zip"), 1000);
+        let caches = h.join("Library/Caches");
+        write(&caches.join("app/data"), 5000);
+        let mut bin = finding("trash", Method::Empty, &trash, std::slice::from_ref(&trash));
+        bin.group = rules::Group::Trash;
+        let f = [
+            finding("c", Method::Trash, &caches, &[caches.join("app")]),
+            bin,
+        ];
+        let out = go(&w, &f, &["c", "trash"], &[], Mode::Real);
+        assert!(
+            out.items.iter().all(|i| i.state == State::Removed),
+            "{out:?}"
+        );
+        assert!(!trash.join("old.zip").exists());
+        assert!(trash.join("app/data").exists());
+    }
+
+    #[test]
     fn links_are_never_followed() {
         let w = world();
         let outside = tempfile::tempdir().unwrap();
@@ -956,9 +1058,14 @@ mod tests {
             "the Trash is never ticked for the person"
         );
         let out = go(&w, &findings, &ticked, &[], Mode::Real);
-        assert!(out.freed >= 32 * 1024 * 1024);
+        // Nothing a rule ticks is deleted for good: it all waits in the Trash.
+        assert_eq!(out.freed, 0);
+        assert!(out.trashed >= 32 * 1024 * 1024);
+        assert!(out.items.iter().all(|i| !i.permanent), "{out:?}");
         assert!(!h.join("Library/Caches/com.example.big").exists());
+        assert!(h.join(".Trash/com.example.big/data").exists());
         assert!(h.join("Library/Logs").is_dir());
+        assert!(h.join(".Trash/App/app.log").exists());
         assert!(h.join(".Trash/thrown.zip").exists());
         assert!(h.join("Documents/thesis.pdf").exists());
         for p in &out.touched {

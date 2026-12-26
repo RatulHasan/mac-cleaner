@@ -56,9 +56,12 @@ pub enum Risk {
 pub enum Method {
     /// Move each path to the Trash.
     Trash,
-    /// Delete each path for good.
+    /// Move what is inside each path to the Trash; keep the folder.
+    TrashContents,
+    /// Delete each path for good. No rule uses this: a test holds that.
     Delete,
-    /// Delete what is inside each path for good; keep the folder.
+    /// Delete what is inside each path for good; keep the folder. Only the Trash row uses
+    /// this, since what is in the Trash has nowhere further to go.
     Empty,
     /// Cut every log file inside to zero length; keep the files.
     Truncate,
@@ -75,7 +78,11 @@ impl Method {
     pub fn is_tool(&self) -> bool {
         !matches!(
             self,
-            Method::Trash | Method::Delete | Method::Empty | Method::Truncate
+            Method::Trash
+                | Method::TrashContents
+                | Method::Delete
+                | Method::Empty
+                | Method::Truncate
         )
     }
 
@@ -83,6 +90,7 @@ impl Method {
     pub fn label(&self) -> &'static str {
         match self {
             Method::Trash => "Moved to the Trash",
+            Method::TrashContents => "Contents moved to the Trash; the folder stays",
             Method::Delete => "Deleted for good",
             Method::Empty => "Emptied and deleted for good; the folder stays",
             Method::Truncate => "Logs cut to zero; the files stay",
@@ -321,7 +329,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
                 what: "Copies of pages and images the browser keeps to load sites faster.",
                 after: "Sites load a little slower the first time. Logins and history stay.",
                 risk: Risk::Safe,
-                method: Method::Delete,
+                method: Method::Trash,
                 root: caches.clone(),
                 quit,
                 app: Some(name),
@@ -385,7 +393,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
                 what: "Packages already downloaded, kept so installs are quicker.",
                 after: "Packages download again when a project needs them.",
                 risk: Risk::Safe,
-                method: Method::Delete,
+                method: Method::Trash,
                 root: home.clone(),
                 quit: &[],
                 app: None,
@@ -464,7 +472,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
             what: "DerivedData: what Xcode builds and indexes for every project you opened.",
             after: "The next build of each project is slower.",
             risk: Risk::Safe,
-            method: Method::Empty,
+            method: Method::TrashContents,
             root: xcode.clone(),
             quit: xcode_quit,
             app: Some("Xcode"),
@@ -479,7 +487,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
             what: "Debug symbols Xcode copied from each iPhone, Watch or Apple TV you connected.",
             after: "Xcode copies them again when you connect the device.",
             risk: Risk::Safe,
-            method: Method::Empty,
+            method: Method::TrashContents,
             root: xcode.clone(),
             quit: xcode_quit,
             app: Some("Xcode"),
@@ -502,7 +510,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
             what: "Caches the iOS Simulator rebuilds by itself.",
             after: "The first simulator launch is slower.",
             risk: Risk::Safe,
-            method: Method::Empty,
+            method: Method::TrashContents,
             root: sim.clone(),
             quit: &["com.apple.iphonesimulator"],
             app: Some("Simulator"),
@@ -543,7 +551,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
             what: "Notes apps write about what they did, and reports from past crashes.",
             after: "Nothing changes. Apps start new logs.",
             risk: Risk::Safe,
-            method: Method::Empty,
+            method: Method::TrashContents,
             root: e.home("Library/Logs"),
             quit: &[],
             app: None,
@@ -590,7 +598,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
             what: "Caches kept in ~/.cache by developer tools.",
             after: "Tools rebuild or download what they need.",
             risk: Risk::Safe,
-            method: Method::Delete,
+            method: Method::Trash,
             root: dot_cache,
             quit: &[],
             app: None,
@@ -650,7 +658,7 @@ pub fn evaluate(ctx: &Ctx, scan: Option<&Scan>) -> Vec<Finding> {
                     what: "Shared by every user of this Mac and owned by the system.".into(),
                     after: "Needs admin, not removed. This app never asks for a password.".into(),
                     risk: Risk::Check,
-                    method: Method::Delete,
+                    method: Method::Trash,
                     method_label: "Not removed",
                     paths: vec![p.clone()],
                     root: p,
@@ -682,7 +690,7 @@ fn blocked_row(id: &str, group: Group, title: &str, what: &str, path: PathBuf) -
         what: what.into(),
         after: "macOS will not let this app look inside without Full Disk Access.".into(),
         risk: Risk::Check,
-        method: Method::Empty,
+        method: Method::TrashContents,
         method_label: "Not removed",
         root: path.clone(),
         paths: vec![path],
@@ -728,7 +736,7 @@ fn generic_caches(e: &mut Eval, caches: &Path) {
                 what: "Files this app keeps so it opens and loads faster.",
                 after: "The app rebuilds its cache the next time you open it.",
                 risk: Risk::Safe,
-                method: Method::Delete,
+                method: Method::Trash,
                 root: caches.to_path_buf(),
                 quit: &[name.as_str()],
                 app: Some(friendly.unwrap_or(name.as_str())),
@@ -749,7 +757,7 @@ fn generic_caches(e: &mut Eval, caches: &Path) {
             what: "Caches under 20 MB each, from apps and background helpers.",
             after: "Each app rebuilds its cache when it next runs.",
             risk: Risk::Safe,
-            method: Method::Delete,
+            method: Method::Trash,
             root: caches.to_path_buf(),
             quit: &[],
             app: None,
@@ -764,7 +772,7 @@ fn generic_caches(e: &mut Eval, caches: &Path) {
             what: "Caches kept by macOS and Apple's own apps. Some are protected and stay.",
             after: "macOS rebuilds them. A few apps may feel slower for a moment.",
             risk: Risk::Check,
-            method: Method::Delete,
+            method: Method::Trash,
             root: caches.to_path_buf(),
             quit: &[],
             app: None,
@@ -834,7 +842,7 @@ fn build_output(e: &mut Eval, scan: &Scan) {
                 what: "Rust build output: the target folder beside Cargo.toml.",
                 after: "The next build of this project is slower.",
                 risk: Risk::Safe,
-                method: Method::Delete,
+                method: Method::Trash,
                 root: project.to_path_buf(),
                 quit: &[],
                 app: None,
@@ -879,7 +887,7 @@ fn build_output(e: &mut Eval, scan: &Scan) {
                 what: &format!("node_modules, not installed into for {days} days."),
                 after: "Run npm, pnpm or yarn install to bring it back.",
                 risk: Risk::Safe,
-                method: Method::Delete,
+                method: Method::Trash,
                 root: project.to_path_buf(),
                 quit: &[],
                 app: None,
@@ -1247,7 +1255,7 @@ mod tests {
         assert_eq!(spotify.title, "Spotify");
         assert_eq!(
             (spotify.risk, &spotify.method),
-            (Risk::Safe, &Method::Delete)
+            (Risk::Safe, &Method::Trash)
         );
         assert_eq!(spotify.quit, ["com.spotify.client"]);
         assert!(spotify.size >= 30 * MB);
@@ -1255,8 +1263,24 @@ mod tests {
         assert_eq!(by_id(&f, "cache:small").unwrap().paths.len(), 1);
         assert_eq!(by_id(&f, "cache:apple").unwrap().risk, Risk::Check);
         assert_eq!(by_id(&f, "browser:chrome").unwrap().group, Group::Browsers);
-        assert_eq!(by_id(&f, "logs:user").unwrap().method, Method::Empty);
-        assert_eq!(by_id(&f, "xcode:derived").unwrap().method, Method::Empty);
+        assert_eq!(
+            by_id(&f, "logs:user").unwrap().method,
+            Method::TrashContents
+        );
+        assert_eq!(
+            by_id(&f, "xcode:derived").unwrap().method,
+            Method::TrashContents
+        );
+        // Nothing is deleted for good except what is already in the Trash.
+        for x in &f {
+            assert_ne!(x.method, Method::Delete, "{}", x.id);
+            assert_eq!(
+                x.method == Method::Empty,
+                x.group == Group::Trash,
+                "{}",
+                x.id
+            );
+        }
         assert_eq!(by_id(&f, "models:ollama").unwrap().method, Method::Trash);
         assert_eq!(by_id(&f, "models:huggingface").unwrap().risk, Risk::Check);
         let trash = by_id(&f, "trash").unwrap();
@@ -1317,7 +1341,7 @@ mod tests {
         let f = evaluate(&ctx, Some(&scan));
         let nodes: Vec<_> = f.iter().filter(|f| f.id.starts_with("node:")).collect();
         assert_eq!(nodes.len(), 2);
-        assert!(nodes.iter().all(|n| n.method == Method::Delete));
+        assert!(nodes.iter().all(|n| n.method == Method::Trash));
     }
 
     #[test]

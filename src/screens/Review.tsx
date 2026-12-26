@@ -178,15 +178,27 @@ export function Review() {
         </div>
         <div className="sheet-body">
           <div className="result" role="status">
-            <div>
-              <span className="eyebrow">Freed</span>
-              <Amount bytes={o.freed} className="xl" />
-            </div>
-            {o.trashed > 0 && (
+            {o.freed === 0 && o.trashed > 0 ? (
               <div>
-                <span className="eyebrow">In the Trash · frees up when you empty it</span>
-                <Amount bytes={o.trashed} className="big" />
+                <span className="eyebrow">Moved to the Trash</span>
+                <Amount bytes={o.trashed} className="xl" />
+                <p className="muted">
+                  Put anything back from the Trash. The space is yours again once you empty it.
+                </p>
               </div>
+            ) : (
+              <>
+                <div>
+                  <span className="eyebrow">Freed</span>
+                  <Amount bytes={o.freed} className="xl" />
+                </div>
+                {o.trashed > 0 && (
+                  <div>
+                    <span className="eyebrow">In the Trash · frees up when you empty it</span>
+                    <Amount bytes={o.trashed} className="big" />
+                  </div>
+                )}
+              </>
             )}
           </div>
           <div className="review-list">
