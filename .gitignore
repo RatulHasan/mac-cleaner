@@ -10,6 +10,5 @@ reference.png
 release/
 .env.release
 
-# Intro video media: built locally, shared outside git
-intro-video/*.mp4
-intro-video/voice/
+# Intro video working files: kept on the maker's Mac
+intro-video/

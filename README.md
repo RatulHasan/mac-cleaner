@@ -243,28 +243,30 @@ other way has neither, and "Check for Updates…" says updates are not set up.
 A development build also reads `MACCLEANER_UPDATE_FEED` and `MACCLEANER_UPDATE_PUBKEY`
 at run time, so the check can be tried against a local stand-in.
 
-## What was checked, and what was not
+## Status
 
-Looked at in the running app, on the pretend home: first run, Clean, Map, Find with
-"Matches only", Review (rules, and map picks with refusals), a real removal through to
-Done, Clean afterwards, Depth, Worktrees, Settings, the menu bar panel, and the update
-check against a local stand-in feed. Dark and light.
+No release yet. This is where things stand before the first one.
 
-Not checked:
+Seen working in the running app, on a pretend home, in dark and in light: first run, Clean,
+Map, Find with "Matches only", Review (rules, and map picks with refusals), a removal
+through to Done, Depth, Worktrees, Settings, the menu bar panel, and the update check
+against a local stand-in feed.
 
-- **The real Trash.** Moving to the Trash uses `NSFileManager`. Every run so far used the
-  `.Trash` folder inside a pretend home, so that call has not been exercised.
-- **Installing an update.** The check was tried; download, signature check and restart
-  need a signed release bundle and were not.
-- **Simulators.** The rule calls `xcrun simctl delete unavailable`. This Mac has no Xcode.
-- **Docker.** Not installed here.
-- **The menu bar meter on screen.** Its pixels are tested; it was not seen in a menu bar.
-- **VoiceOver.** Each tile has a spoken label (name, size, share); it was not listened to.
-- **Whole-Mac scan** and **Full Disk Access** granted to the app itself.
-- **5,000 tiles.** The map was only looked at with a few hundred.
+Not yet verified, and where help is most useful:
+
+- **The real Trash.** Moving to the Trash uses `NSFileManager`. Test runs use a `.Trash`
+  folder inside a pretend home, so the real call still needs trying by hand.
+- **Installing an update.** The check works; download, signature check and restart need a
+  signed release.
+- **Simulators.** The rule calls `xcrun simctl delete unavailable`; it needs a Mac with Xcode.
+- **Docker.** The rule needs a Mac with Docker.
+- **The menu bar meter.** Its pixels are tested; it has not been judged in a real menu bar.
+- **VoiceOver.** Each tile has a spoken label (name, size, share); it has not been listened to.
+- **Whole-Mac scan** with Full Disk Access granted to the app.
+- **5,000 tiles.** The map has been used with a few hundred.
 
 "Mac Cleaner" is a working name. Apple's guidelines discourage "Mac" in a third-party app
-name, so it may have to change before it ships.
+name, so it may change before the first release.
 
 ## Contributing
 
@@ -272,7 +274,8 @@ Bug reports, cleanup rules and fixes are welcome: read [CONTRIBUTING.md](CONTRIB
 first, above all the rules that do not bend. Anything that could make the app remove what
 it should not goes through [SECURITY.md](SECURITY.md), not a public issue. What changed in
 each version is in [CHANGELOG.md](CHANGELOG.md); how a release is made is in
-[RELEASE_GUIDE.md](RELEASE_GUIDE.md).
+[RELEASE_GUIDE.md](RELEASE_GUIDE.md); how the code is laid out is in
+[docs/architecture.md](docs/architecture.md).
 
 ## Licence
 
