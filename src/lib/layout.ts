@@ -12,8 +12,10 @@ export interface Tile extends Rect {
   header: number;
 }
 
-export const HEADER = 19;
-const PAD = 2;
+/** The name strip of an open folder: taller at the top level, where the names are larger. */
+export const HEADER = 28;
+const HEADER_INNER = 21;
+const PAD = 3;
 
 /** Tiles that stand for something other than one file or folder have no path of their own. */
 export function hasPath(node: VNode): boolean {
@@ -39,8 +41,8 @@ function place(nodes: VNode[], dir: string, rect: Rect, depth: number, parent: n
     if (r.w < 1 || r.h < 1) continue;
     const path = hasPath(node) ? join(dir, node.n) : dir;
     const kids = node.c;
-    const open = !!kids && kids.length > 0 && r.w >= 44 && r.h >= 36;
-    const header = open && r.w >= 64 && r.h >= 54 ? HEADER : 0;
+    const open = !!kids && kids.length > 0 && r.w >= 48 && r.h >= 40;
+    const header = open && r.w >= 64 && r.h >= 58 ? (depth === 0 && r.w >= 120 && r.h >= 90 ? HEADER : HEADER_INNER) : 0;
     const index = out.length;
     out.push({ x: r.x, y: r.y, w: r.w, h: r.h, node, path, depth, parent, header: open ? header : 0 });
     if (open) {

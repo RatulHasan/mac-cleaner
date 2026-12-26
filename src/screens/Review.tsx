@@ -127,8 +127,8 @@ export function Review() {
   if (phase.at === "loading") {
     return (
       <section className="sheet" aria-label="Review" aria-busy>
-        <div className="sheet-head">
-          <h1>Checking each place…</h1>
+        <div className="sheet-head" data-tauri-drag-region>
+          <h1 data-tauri-drag-region>Checking each place…</h1>
         </div>
         <div className="sheet-body" />
         <div />
@@ -157,18 +157,25 @@ export function Review() {
     const nothing = o.freed + o.trashed === 0;
     return (
       <section className="sheet" aria-label="Result">
-        <div className="sheet-head">
-          <h1>{nothing ? "Nothing was removed" : left.length === 0 ? "Done" : "Done, with some left"}</h1>
+        <div className="sheet-head" data-tauri-drag-region>
+          <h1 data-tauri-drag-region>
+            {!nothing && (
+              <span className="done-mark" aria-hidden>
+                <Icon name="check" size={13} />
+              </span>
+            )}
+            {nothing ? "Nothing was removed" : left.length === 0 ? "Done" : "Done, with some left"}
+          </h1>
         </div>
         <div className="sheet-body">
           <div className="result" role="status">
             <div>
-              <label>Freed</label>
-              <Amount bytes={o.freed} className="xl freed" />
+              <span className="eyebrow">Freed</span>
+              <Amount bytes={o.freed} className="xl" />
             </div>
             {o.trashed > 0 && (
               <div>
-                <label>Moved to Trash · frees up when you empty it</label>
+                <span className="eyebrow">In the Trash · frees up when you empty it</span>
                 <Amount bytes={o.trashed} className="big" />
               </div>
             )}
@@ -202,22 +209,39 @@ export function Review() {
 
   return (
     <section className="sheet" aria-label="Review">
-      <div className="sheet-head">
+      <div className="sheet-head" data-tauri-drag-region>
         <button className="ghost" onClick={close} disabled={removing}>
           <Icon name="back" /> Back
         </button>
-        <h1>Review before removing</h1>
+        <h1 data-tauri-drag-region>Review before removing</h1>
       </div>
       <div className="sheet-body">
+        <div className="review-sum">
+          <span className="eyebrow">{plan.rehearsal ? "Would be removed" : "About to be removed"}</span>
+          <Amount bytes={total} className="xl" />
+          <div className="tags">
+            <span className="tag">
+              {go.length} {go.length === 1 ? "place" : "places"}
+            </span>
+            {total - forGood > 0 && (
+              <span className="tag">
+                <Icon name="trash" size={13} /> <Amount bytes={total - forGood} /> to the Trash
+              </span>
+            )}
+            {forGood > 0 && (
+              <span className="tag danger">
+                <Icon name="warn" size={13} /> <Amount bytes={forGood} /> deleted for good
+              </span>
+            )}
+          </div>
+        </div>
         <div className="review-list">
           {go.map((item) => (
             <ItemCard key={item.id} item={item} home={home} done={false} />
           ))}
           {stay.length > 0 && (
             <>
-              <h3 className="muted" style={{ fontSize: 12, fontWeight: 600, margin: "10px 2px 0" }}>
-                Will not be removed
-              </h3>
+              <h3 className="section-label">Will not be removed</h3>
               {stay.map((item) => (
                 <ItemCard key={item.id} item={item} home={home} done={false} />
               ))}
@@ -237,10 +261,7 @@ export function Review() {
           </div>
         ) : (
           <div className="grow">
-            <span>
-              <Amount bytes={total} /> in {go.length} {go.length === 1 ? "place" : "places"}
-            </span>
-            <span className="muted" style={{ fontSize: 12 }}>
+            <span className="muted" style={{ fontSize: 12.5 }}>
               {plan.rehearsal
                 ? "This is a development build on your real home folder: it shows the plan and removes nothing."
                 : anyForGood

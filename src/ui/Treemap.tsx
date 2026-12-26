@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import type { VNode } from "../lib/api";
 import { share, sizeText } from "../lib/format";
 import { hit, isOpen, layout, neighbour, type Direction, type Tile } from "../lib/layout";
-import { paint, paintRings } from "../lib/paint";
+import { paint, paintRings, type Pointer } from "../lib/paint";
 import { covered, isInside } from "../lib/selection";
 import type { Rect } from "../lib/squarify";
 import type { Theme } from "../lib/tokens";
@@ -61,6 +61,8 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
   const ghost = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const hover = useRef(-1);
+  const pointer = useRef<Pointer | null>(null);
+  const frame = useRef(0);
   const pending = useRef<{ direction: "in" | "out"; path: string; rect: Rect | null } | null>(null);
   const shownPath = useRef(rootPath);
   const [spoken, setSpoken] = useState("");
@@ -114,7 +116,7 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, box.w, box.h);
     const sel = live.current.props.selected;
-    paintRings(ctx, live.current.tiles, hover.current, (p) => covered(sel, p), -1, theme);
+    paintRings(ctx, live.current.tiles, hover.current, (p) => covered(sel, p), reducedMotion() ? null : pointer.current, theme);
   };
 
   // Paint the tiles. Hover and selection live on their own canvas so this runs only when
@@ -195,12 +197,21 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     return hit(tiles, e.clientX - r.left, e.clientY - r.top);
   };
 
-  const setHover = (i: number) => {
-    if (i === hover.current) return;
+  // The light follows the pointer, so the rings are redrawn once a frame while it moves.
+  const setHover = (i: number, at: Pointer | null) => {
+    pointer.current = at;
+    const changed = i !== hover.current;
     hover.current = i;
-    drawRings();
-    props.onHover(i >= 0 ? tiles[i] : null);
+    if (!frame.current) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        drawRings();
+      });
+    }
+    if (changed) props.onHover(i >= 0 ? tiles[i] : null);
   };
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const describe = (t: Tile) => {
     const holder = t.parent >= 0 ? tiles[t.parent].node : root;
@@ -245,8 +256,11 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
       role="application"
       aria-label={`Map of ${root.n}, ${sizeText(root.s)}. Arrow keys move between tiles, Enter opens a folder, Escape goes back.`}
       onKeyDown={onKey}
-      onMouseMove={(e) => setHover(at(e))}
-      onMouseLeave={() => setHover(-1)}
+      onMouseMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setHover(at(e), { x: e.clientX - r.left, y: e.clientY - r.top });
+      }}
+      onMouseLeave={() => setHover(-1, null)}
       onClick={(e) => {
         const i = at(e);
         if (i < 0) return;

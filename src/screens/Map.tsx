@@ -40,7 +40,7 @@ function Crumbs({ view, onGo }: { view: View; onGo: (path: string) => void }) {
   const rest = view.path === root ? [] : view.path.slice(root === "/" ? 1 : root.length + 1).split("/");
   let at = root;
   return (
-    <nav className="crumbs" aria-label="Folder">
+    <nav className="crumbs" aria-label="Folder" style={{ flex: "0 1 auto" }}>
       <button onClick={() => onGo(root)}>{rootName}</button>
       {rest.map((name) => {
         at = at === "/" ? `/${name}` : `${at}/${name}`;
@@ -370,8 +370,9 @@ export function MapScreen() {
 
   return (
     <div className="map">
-      <div className="toolbar">
-        {view ? <Crumbs view={view} onGo={goTo} /> : <div className="crumbs" />}
+      <div className="head" data-tauri-drag-region>
+        {view ? <Crumbs view={view} onGo={goTo} /> : <h1>Map</h1>}
+        <div className="head-space" data-tauri-drag-region />
         {scanning && progress && (
           <span className="muted" role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12 }}>
             Scanning · <Amount bytes={progress.bytes} />
@@ -460,7 +461,7 @@ export function MapScreen() {
       </div>
 
       {progress?.done && progress.no_access > 0 && hover?.node.t === "x" ? (
-        <div style={{ padding: "8px 12px 0" }}>
+        <div style={{ padding: "10px 14px 0" }}>
           <AccessNotice count={progress.no_access} />
         </div>
       ) : (

@@ -1,23 +1,40 @@
-import { api, type Finding, type Group } from "../lib/api";
+import type { ReactNode } from "react";
+import { api, type Finding, type Group, type Kind } from "../lib/api";
 import { ago, count, duration, parent, tilde } from "../lib/format";
 import { useApp } from "../lib/store";
+import { swatch, tileColor } from "../lib/tokens";
 import { Amount, Check, Empty, Icon, RiskMark } from "../ui/bits";
 
-const GROUPS: { id: Group; name: string }[] = [
-  { id: "app_caches", name: "App caches" },
-  { id: "browsers", name: "Browser caches" },
-  { id: "logs", name: "Logs" },
-  { id: "xcode", name: "Xcode" },
-  { id: "build", name: "Build output" },
-  { id: "packages", name: "Package caches" },
-  { id: "models", name: "Local AI models" },
-  { id: "docker", name: "Docker" },
-  { id: "debug", name: "Debug data" },
-  { id: "trash", name: "Trash" },
-  { id: "downloads", name: "Large old downloads" },
-  { id: "backups", name: "iOS backups" },
-  { id: "admin", name: "Needs admin" },
+/** Each group borrows the colour of the kind of data it holds, the same one the map uses. */
+const GROUPS: { id: Group; name: string; kind: Kind; icon: string }[] = [
+  { id: "app_caches", name: "App caches", kind: "caches", icon: "box" },
+  { id: "browsers", name: "Browser caches", kind: "caches", icon: "globe" },
+  { id: "logs", name: "Logs", kind: "system", icon: "lines" },
+  { id: "xcode", name: "Xcode", kind: "developer", icon: "hammer" },
+  { id: "build", name: "Build output", kind: "developer", icon: "hammer" },
+  { id: "packages", name: "Package caches", kind: "developer", icon: "box" },
+  { id: "models", name: "Local AI models", kind: "audio", icon: "chip" },
+  { id: "docker", name: "Docker", kind: "developer", icon: "box" },
+  { id: "debug", name: "Debug data", kind: "system", icon: "lines" },
+  { id: "trash", name: "Trash", kind: "other", icon: "trash" },
+  { id: "downloads", name: "Large old downloads", kind: "archives", icon: "down" },
+  { id: "backups", name: "iOS backups", kind: "documents", icon: "phone" },
+  { id: "admin", name: "Needs admin", kind: "other", icon: "lock" },
 ];
+
+/** A screen: its title bar, which also moves the window, and what is under it. */
+export function Screen({ title, actions, children }: { title: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="screen">
+      <header className="head" data-tauri-drag-region>
+        <h1 data-tauri-drag-region>{title}</h1>
+        <div className="head-space" data-tauri-drag-region />
+        {actions}
+      </header>
+      {children}
+    </div>
+  );
+}
 
 /** Why macOS keeps some folders closed, and the one place to open them. */
 export function AccessNotice({ count: n }: { count: number }) {
@@ -96,7 +113,7 @@ function Scanning() {
       <div className="scan-card" role="status" aria-live="off">
         <header>
           <div>
-            <label>Measured so far</label>
+            <span className="eyebrow">Measured so far</span>
             <Amount bytes={p.bytes} className="xl" />
           </div>
           <button className="btn" onClick={() => useApp.getState().cancel()}>
@@ -120,6 +137,42 @@ function Scanning() {
   );
 }
 
+/** What the ticked total is made of, one segment per group. */
+function Mix({ parts }: { parts: { id: string; name: string; kind: Kind; size: number; ticked: number }[] }) {
+  const theme = useApp((s) => s.theme);
+  const shown = parts.filter((p) => p.size > 0).sort((a, b) => b.size - a.size);
+  if (shown.length === 0) return null;
+  const top = shown.slice(0, 5);
+  return (
+    <div className="mix">
+      <div className="mix-bar" aria-hidden>
+        {shown.map((p) => (
+          <span key={p.id} className={p.ticked === 0 ? "off" : ""} title={p.name} style={{ flexGrow: p.size, background: swatch(p.kind, theme) }} />
+        ))}
+      </div>
+      <div className="mix-legend">
+        {top.map((p) => (
+          <span key={p.id}>
+            <i className="dot" style={{ background: swatch(p.kind, theme) }} aria-hidden />
+            {p.name} <Amount bytes={p.size} />
+          </span>
+        ))}
+        {shown.length > top.length && <span>and {shown.length - top.length} more</span>}
+      </div>
+    </div>
+  );
+}
+
+function GroupIcon({ kind, icon }: { kind: Kind; icon: string }) {
+  const theme = useApp((s) => s.theme);
+  const c = tileColor(kind, 0, theme);
+  return (
+    <span className="chip-icon" style={{ background: `linear-gradient(180deg, ${c.top}, ${c.bottom})` }} aria-hidden>
+      <Icon name={icon} size={14} />
+    </span>
+  );
+}
+
 export function Clean() {
   const boot = useApp((s) => s.boot)!;
   const progress = useApp((s) => s.progress);
@@ -130,43 +183,83 @@ export function Clean() {
 
   if (failed) {
     return (
-      <Empty icon="warn" title="The scan did not finish">
-        <p>{failed}</p>
-        <button className="btn primary" onClick={() => void app.scan("home")}>
-          Try again
-        </button>
-      </Empty>
+      <Screen title="Clean">
+        <Empty icon="warn" title="The scan did not finish">
+          <p>{failed}</p>
+          <button className="btn primary" onClick={() => void app.scan("home")}>
+            Try again
+          </button>
+        </Empty>
+      </Screen>
     );
   }
   if (!progress) {
     const last = boot.status.summary.scan_time;
     return (
-      <Empty icon="sparkle" title="See what can go">
-        <p>
-          Mac Cleaner measures your home folder and lists what is safe to remove: caches, logs, old build output.
-          Nothing is removed until you review it and press the button.
-        </p>
-        <button className="btn primary large" onClick={() => void app.scan("home")}>
-          Scan home folder
-        </button>
-        <p style={{ fontSize: 12 }}>
-          {last > 0 ? `Last scan ${ago(last)}. ` : ""}macOS may ask for access to Documents, Desktop and Downloads.
-        </p>
-      </Empty>
+      <Screen title="">
+        <div className="welcome">
+          <h2>See what is taking the space.</h2>
+          <p>Mac Cleaner measures your home folder and lists what is safe to remove: caches, logs, old build output.</p>
+          <button className="btn primary large" autoFocus onClick={() => void app.scan("home")}>
+            Scan home folder
+          </button>
+          <small>
+            {last > 0 ? `Last scan ${ago(last)}. ` : ""}macOS may ask for access to Documents, Desktop and Downloads.
+          </small>
+          <div className="promises">
+            <div>
+              <Icon name="shield" size={18} />
+              <span>
+                <b>You decide</b>Nothing is removed until you review the list and press the button.
+              </span>
+            </div>
+            <div>
+              <Icon name="trash" size={18} />
+              <span>
+                <b>Trash first</b>Your own files go to the Trash, so you can put them back.
+              </span>
+            </div>
+            <div>
+              <Icon name="lock" size={18} />
+              <span>
+                <b>Stays here</b>No account, no analytics. Nothing about your files leaves this Mac.
+              </span>
+            </div>
+          </div>
+        </div>
+      </Screen>
     );
   }
-  if (!progress.done) return <div className="clean"><Scanning /></div>;
+  if (!progress.done) {
+    return (
+      <Screen title="Scanning">
+        <div className="clean">
+          <Scanning />
+        </div>
+      </Screen>
+    );
+  }
   if (progress.cancelled) {
     return (
-      <Empty icon="stop" title="Scan stopped">
-        <p>Nothing was changed. Cleaning needs a finished scan.</p>
-        <button className="btn primary" onClick={() => void app.scan()}>
-          Scan again
-        </button>
-      </Empty>
+      <Screen title="Clean">
+        <Empty icon="stop" title="Scan stopped">
+          <p>Nothing was changed. Cleaning needs a finished scan.</p>
+          <button className="btn primary" onClick={() => void app.scan()}>
+            Scan again
+          </button>
+        </Empty>
+      </Screen>
     );
   }
-  if (!data) return <div className="clean" />;
+  const rescan = (
+    <>
+      <small>Scanned in {duration(progress.elapsed_ms)}</small>
+      <button className="ghost" onClick={() => void app.scan()} title="Rescan ⌘R">
+        <Icon name="refresh" /> Rescan
+      </button>
+    </>
+  );
+  if (!data) return <Screen title="Clean">{<div className="clean" />}</Screen>;
 
   const list = data.findings;
   const ready = list.filter((f) => f.status.state === "ready");
@@ -176,81 +269,89 @@ export function Clean() {
 
   if (list.length === 0) {
     return (
-      <div className="clean">
-        <div className="clean-inner">
-          <Empty icon="check" title="Nothing to clean">
-            <p>No caches, logs or build output worth removing. The map shows where the rest of the space went.</p>
-            <button className="btn" onClick={() => app.go("map")}>
-              Open the map
-            </button>
-          </Empty>
-          <AccessNotice count={blocked} />
+      <Screen title="Clean" actions={rescan}>
+        <div className="clean">
+          <div className="clean-inner" style={{ minHeight: "100%" }}>
+            <Empty icon="check" title="Nothing to clean">
+              <p>No caches, logs or build output worth removing. The map shows where the rest of the space went.</p>
+              <button className="btn" onClick={() => app.go("map")}>
+                Open the map
+              </button>
+            </Empty>
+            <AccessNotice count={blocked} />
+          </div>
         </div>
-      </div>
+      </Screen>
     );
   }
 
+  const groups = GROUPS.map((g) => ({ ...g, rows: list.filter((f) => f.group === g.id) })).filter((g) => g.rows.length > 0);
+  const parts = groups.map((g) => {
+    const mine = g.rows.filter((f) => f.status.state === "ready");
+    return {
+      id: g.id,
+      name: g.name,
+      kind: g.kind,
+      size: mine.reduce((n, f) => n + f.size, 0),
+      ticked: mine.filter((f) => ticked.includes(f.id)).length,
+    };
+  });
+
   return (
-    <div className="clean">
-      <div className="clean-inner">
-        <section className="hero">
-          <div className="hero-text">
-            <Amount bytes={total} className="xl" />
-            <p>
-              {chosen.length === 0 ? (
-                "Nothing ticked. Tick what you want to remove."
-              ) : (
-                <>
-                  ticked in <b>{chosen.length}</b> of {ready.length} places. Only safe ones are ticked for you.
-                </>
-              )}
-            </p>
-          </div>
-          <div className="hero-side">
-            <button
-              className="btn primary large"
-              disabled={chosen.length === 0}
-              onClick={() => app.startReview({ rules: chosen.map((f) => f.id), manual: [] })}
-            >
-              Free <Amount bytes={total} />
-            </button>
-            <small>
-              You review the list first · scanned in {duration(progress.elapsed_ms)}{" "}
-              <button className="link" onClick={() => void app.scan()}>
-                Rescan
-              </button>
-            </small>
-          </div>
-        </section>
+    <Screen title="Clean" actions={rescan}>
+      <div className="clean">
+        <div className="clean-inner">
+          <section className="hero">
+            <div className="hero-figure">
+              <span className="eyebrow">Ready to free</span>
+              <Amount bytes={total} className="xl" />
+              <p>
+                {chosen.length === 0 ? (
+                  "Nothing ticked. Tick what you want to remove."
+                ) : (
+                  <>
+                    Ticked in <b>{chosen.length}</b> of {ready.length} places. Only the safe ones are ticked for you.
+                  </>
+                )}
+              </p>
+            </div>
+            <Mix parts={parts} />
+          </section>
 
-        <AccessNotice count={blocked} />
+          <AccessNotice count={blocked} />
 
-        {GROUPS.map((g) => {
-          const rows = list.filter((f) => f.group === g.id);
-          if (rows.length === 0) return null;
-          const sum = rows.reduce((n, f) => n + f.size, 0);
-          // When every row says the same thing, say it once for the group.
-          const shared = rows.length > 1 && rows.every((f) => f.what === rows[0].what && f.after === rows[0].after);
-          return (
-            <section className="group" key={g.id} aria-label={g.name}>
-              <header>
-                <h3>{g.name}</h3>
-                <Amount bytes={sum} />
-              </header>
-              {shared && (
-                <p className="group-what">
-                  {rows[0].what} {rows[0].after}
-                </p>
-              )}
-              <div className="rows">
-                {rows.map((f) => (
-                  <Row key={f.id} f={f} plain={shared} />
-                ))}
-              </div>
-            </section>
-          );
-        })}
+          {groups.map((g) => {
+            const rows = g.rows;
+            const sum = rows.reduce((n, f) => n + f.size, 0);
+            // When every row says the same thing, say it once for the group.
+            const shared = rows.length > 1 && rows.every((f) => f.what === rows[0].what && f.after === rows[0].after);
+            return (
+              <section className="group" key={g.id} aria-label={g.name}>
+                <header>
+                  <GroupIcon kind={g.kind} icon={g.icon} />
+                  <h3>{g.name}</h3>
+                  <small>{shared ? `${rows[0].what} ${rows[0].after}` : ""}</small>
+                  <Amount bytes={sum} />
+                </header>
+                <div className="rows">
+                  {rows.map((f) => (
+                    <Row key={f.id} f={f} plain={shared} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <div className="dock">
+          <div className="dock-text">
+            <b>{chosen.length === 0 ? "Nothing ticked" : `${chosen.length} ${chosen.length === 1 ? "place" : "places"} ticked`}</b>
+            <small>You see the full list before anything is removed.</small>
+          </div>
+          <button className="btn primary large" disabled={chosen.length === 0} onClick={() => app.startReview({ rules: chosen.map((f) => f.id), manual: [] })}>
+            Review <Amount bytes={total} />
+          </button>
+        </div>
       </div>
-    </div>
+    </Screen>
   );
 }

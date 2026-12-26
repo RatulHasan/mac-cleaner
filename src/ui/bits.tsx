@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { KIND_NAME, type Kind, type Risk } from "../lib/api";
-import { size } from "../lib/format";
+import { size, sizeText } from "../lib/format";
 import { useApp } from "../lib/store";
 import { swatch } from "../lib/tokens";
 
@@ -93,6 +93,29 @@ const ICONS: Record<string, ReactNode> = {
   warn: <path d="M8 2.25l6 10.5H2zM8 6.5v3M8 11.2v.1" />,
   stop: <rect x="4" y="4" width="8" height="8" rx="1.5" />,
   arrow: <path d="M3 8h10M9 4l4 4-4 4" />,
+  shield: <path d="M8 1.75l5 1.9v4.1c0 3-2.1 5.3-5 6.5-2.9-1.2-5-3.5-5-6.5v-4.1zM5.8 8.1l1.6 1.6 2.9-3.1" />,
+  box: <path d="M2.25 5L8 2.25 13.75 5v6L8 13.75 2.25 11zM2.25 5L8 7.75 13.75 5M8 7.75v6" />,
+  globe: (
+    <>
+      <circle cx="8" cy="8" r="5.75" />
+      <path d="M2.25 8h11.5M8 2.25c1.8 1.6 2.6 3.5 2.6 5.75S9.8 12.15 8 13.75C6.2 12.15 5.4 10.25 5.4 8S6.2 3.85 8 2.25z" />
+    </>
+  ),
+  lines: <path d="M3 4h10M3 8h10M3 12h6" />,
+  hammer: <path d="M9.2 3.2l3.6 3.6-1.5 1.5-1.2-1.2-5.9 5.9a1 1 0 0 1-1.4-1.4l5.9-5.9L7.5 4.5z" />,
+  chip: (
+    <>
+      <rect x="4" y="4" width="8" height="8" rx="1.5" />
+      <path d="M6.5 1.75v2.25M9.5 1.75v2.25M6.5 12v2.25M9.5 12v2.25M1.75 6.5h2.25M1.75 9.5h2.25M12 6.5h2.25M12 9.5h2.25" />
+    </>
+  ),
+  down: <path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" />,
+  phone: (
+    <>
+      <rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75" />
+      <path d="M7 12h2" />
+    </>
+  ),
 };
 
 export function Icon({ name, size: px = 16 }: { name: keyof typeof ICONS | string; size?: number }) {
@@ -152,6 +175,49 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: bo
     >
       <i />
     </button>
+  );
+}
+
+/** The disk as a ring: used space, then the part of it that can be freed. The gap is free space. */
+export function Ring({ used, can, total, px = 64, stroke = 7 }: { used: number; can: number; total: number; px?: number; stroke?: number }) {
+  const r = (px - stroke) / 2;
+  const whole = Math.max(1, total);
+  const usedPct = Math.min(100, (used / whole) * 100);
+  const canPct = Math.min(usedPct, (can / whole) * 100);
+  const circle = { cx: px / 2, cy: px / 2, r, pathLength: 100, strokeWidth: stroke };
+  return (
+    <svg className="ring" width={px} height={px} viewBox={`0 0 ${px} ${px}`} role="img" aria-label={`${Math.round(usedPct)}% used`}>
+      <circle className="track" {...circle} />
+      <circle className="used" {...circle} strokeDasharray={`${Math.max(0, usedPct - canPct)} 100`} />
+      {canPct > 0 && <circle className="can" {...circle} strokeDasharray={`${Math.max(0.8, canPct)} 100`} strokeDashoffset={-(usedPct - canPct)} />}
+    </svg>
+  );
+}
+
+/** Used, can be freed, free: the three figures that are always on screen. */
+export function DiskGauge({ used, free, total, can, px }: { used: number; free: number; total: number; can: number | null; px?: number }) {
+  return (
+    <>
+      <div className="disk-main">
+        <Ring used={used} can={Math.min(can ?? 0, used)} total={total} px={px} />
+        <div className="disk-free">
+          <Amount bytes={free} />
+          <small>free of {sizeText(total)}</small>
+        </div>
+      </div>
+      <div className="disk-rows">
+        <div>
+          <i style={{ background: "color-mix(in srgb, var(--text) 38%, transparent)" }} />
+          <span>Used</span>
+          <Amount bytes={used} />
+        </div>
+        <div title={can == null ? "Scan to find out" : "What the Clean screen can remove"}>
+          <i style={{ background: "var(--accent)" }} />
+          <span>Can be freed</span>
+          {can == null ? <span className="amount"><span className="num">–</span></span> : <Amount bytes={can} />}
+        </div>
+      </div>
+    </>
   );
 }
 

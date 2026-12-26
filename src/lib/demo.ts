@@ -34,6 +34,8 @@ export async function runDemo(spec: string) {
   await useApp.getState().scan("home");
   if (screen === "scanning") return;
   await whenScanned();
+  // The findings land a moment after the scan says it is done.
+  await new Promise((r) => setTimeout(r, 400));
   const s = useApp.getState();
   const home = s.boot!.home;
   switch (screen) {

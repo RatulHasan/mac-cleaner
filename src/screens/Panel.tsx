@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { api, type Boot, type Progress, type Settings, type Status } from "../lib/api";
 import { ago } from "../lib/format";
 import { applyTheme } from "../lib/store";
-import { UI, type Theme } from "../lib/tokens";
-import { Amount, Meter, Switch } from "../ui/bits";
+import type { Theme } from "../lib/tokens";
+import { Amount, DiskGauge, Switch } from "../ui/bits";
 
 function themeOf(setting: string): Theme {
   if (setting === "light" || setting === "dark") return setting;
@@ -17,14 +17,11 @@ export function Panel() {
   const [status, setStatus] = useState<Status | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [autostart, setAutostart] = useState(false);
-  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     document.body.style.background = "transparent";
     const use = (setting: string) => {
-      const t = themeOf(setting);
-      applyTheme(t);
-      setTheme(t);
+      applyTheme(themeOf(setting));
     };
     void api.boot().then((b) => {
       setBoot(b);
@@ -47,54 +44,11 @@ export function Panel() {
 
   if (!boot || !status) return <div className="panel" />;
   const { disk, summary } = status;
-  const ui = UI[theme];
-  const can = Math.min(status.freeable ?? 0, disk.used);
   const scanning = !!progress && !progress.done;
 
   return (
     <div className="panel">
-      <div className="panel-top">
-        <div>
-          <label>Free on this Mac</label>
-          <Amount bytes={disk.free} className="big" />
-        </div>
-        <span className="muted" style={{ fontSize: 12 }}>
-          of <Amount bytes={disk.total} />
-        </span>
-      </div>
-      <div style={{ display: "grid", gap: 10 }}>
-        <Meter
-          total={disk.total}
-          height={8}
-          parts={[
-            { value: disk.used - can, color: ui.muted, label: "used" },
-            { value: can, color: ui.accent, label: "can be freed" },
-          ]}
-        />
-        <div className="panel-figs">
-          <div>
-            <label>
-              <i style={{ background: ui.muted }} />
-              Used
-            </label>
-            <Amount bytes={disk.used} />
-          </div>
-          <div>
-            <label>
-              <i style={{ background: ui.accent }} />
-              Can be freed
-            </label>
-            {status.freeable == null ? <span className="amount"><span className="num">–</span></span> : <Amount bytes={status.freeable} />}
-          </div>
-          <div>
-            <label>
-              <i style={{ background: ui.line }} />
-              Free
-            </label>
-            <Amount bytes={disk.free} />
-          </div>
-        </div>
-      </div>
+      <DiskGauge used={disk.used} free={disk.free} total={disk.total} can={status.freeable ?? null} px={66} />
       <p className="panel-note" role="status">
         {scanning ? (
           <>

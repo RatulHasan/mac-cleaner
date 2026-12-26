@@ -116,8 +116,10 @@ function Stage({ layers, theme, active }: { layers: Layer[]; theme: Theme; activ
     let frame = 0;
     const render = () => {
       frame = 0;
-      const r = Math.cos(pitch) * distance;
-      camera.position.set(Math.sin(yaw) * r, Math.sin(pitch) * distance, Math.cos(yaw) * r);
+      // A narrow stage sees less to each side, so stand further back.
+      const d = distance * Math.max(1, 1.18 / camera.aspect);
+      const r = Math.cos(pitch) * d;
+      camera.position.set(Math.sin(yaw) * r, Math.sin(pitch) * d, Math.cos(yaw) * r);
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
     };
@@ -243,7 +245,7 @@ export function Depth() {
 
   return (
     <section className="sheet" aria-label="Depth view" style={{ gridTemplateRows: "auto 1fr" }}>
-      <div className="sheet-head">
+      <div className="sheet-head" data-tauri-drag-region>
         <button className="ghost" onClick={close}>
           <Icon name="back" /> Back
         </button>

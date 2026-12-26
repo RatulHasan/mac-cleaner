@@ -3,6 +3,7 @@ import { api, type Worktree, type WorktreeReport } from "../lib/api";
 import { ago, tilde } from "../lib/format";
 import { useApp } from "../lib/store";
 import { Amount, Empty, Icon, Switch } from "../ui/bits";
+import { Screen } from "./Clean";
 
 function Merged({ w }: { w: Worktree }) {
   if (w.pr) {
@@ -20,7 +21,7 @@ function Merged({ w }: { w: Worktree }) {
   return <span className="pill plain">Unknown</span>;
 }
 
-export function Worktrees() {
+function Body() {
   const progress = useApp((s) => s.progress);
   const home = useApp((s) => s.boot?.home ?? "");
   const gh = useApp((s) => s.settings.gh_check);
@@ -87,13 +88,10 @@ export function Worktrees() {
     <div className="page">
       <div className="page-inner">
         <div className="page-head">
-          <div>
-            <h1>Git worktrees</h1>
             <p className="muted">
               Extra checkouts of the same repository. This screen only looks: it never fetches, pushes or removes. To
               remove one, run <code className="selectable">git worktree remove</code> in the repository.
             </p>
-          </div>
           <label style={{ display: "inline-flex", alignItems: "center", gap: 9 }} title="Asks GitHub through the gh tool for the pull request of each branch. Off unless you turn it on.">
             Check pull requests with gh
             <Switch on={gh} onChange={(on) => void app.saveSettings({ gh_check: on })} label="Check pull requests with gh" />
@@ -145,5 +143,13 @@ export function Worktrees() {
         )}
       </div>
     </div>
+  );
+}
+
+export function Worktrees() {
+  return (
+    <Screen title="Git worktrees">
+      <Body />
+    </Screen>
   );
 }

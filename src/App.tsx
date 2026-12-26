@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { api, type Progress, type Settings, type Status } from "./lib/api";
 import { runDemo } from "./lib/demo";
 import { applyTheme, useApp, watchSystemTheme, type Screen } from "./lib/store";
-import { UI } from "./lib/tokens";
 import { Clean } from "./screens/Clean";
 import { Depth } from "./screens/Depth";
 import { MapScreen } from "./screens/Map";
@@ -11,7 +10,7 @@ import { Review } from "./screens/Review";
 import { SettingsSheet } from "./screens/Settings";
 import { Updates } from "./screens/Updates";
 import { Worktrees } from "./screens/Worktrees";
-import { Amount, Icon, Meter } from "./ui/bits";
+import { Amount, DiskGauge, Icon } from "./ui/bits";
 
 const TABS: { id: Screen; label: string; icon: string }[] = [
   { id: "clean", label: "Clean", icon: "sparkle" },
@@ -20,40 +19,45 @@ const TABS: { id: Screen; label: string; icon: string }[] = [
 ];
 
 /** Used, can be freed, free: always on screen. */
-function DiskSummary() {
+function DiskCard() {
   const status = useApp((s) => s.status);
-  const theme = useApp((s) => s.theme);
   const findings = useApp((s) => s.findings);
   if (!status) return null;
   const { disk } = status;
   const freeable = findings?.scanned ? findings.freeable : status.freeable;
-  const ui = UI[theme];
-  const can = Math.min(freeable ?? 0, disk.used);
   return (
-    <div className="disk" data-tauri-drag-region>
-      <div className="disk-figures" data-tauri-drag-region>
-        <span className="figure">
-          <label>Used</label>
-          <Amount bytes={disk.used} />
-        </span>
-        <span className="figure accent" title={freeable == null ? "Scan to find out" : "What the Clean screen can remove"}>
-          <label>Can be freed</label>
-          {freeable == null ? <span className="amount"><span className="num">–</span></span> : <Amount bytes={freeable} />}
-        </span>
-        <span className="figure">
-          <label>Free</label>
-          <Amount bytes={disk.free} />
-        </span>
+    <section className="diskcard" aria-label="This Mac">
+      <DiskGauge used={disk.used} free={disk.free} total={disk.total} can={freeable ?? null} />
+    </section>
+  );
+}
+
+function Sidebar() {
+  const boot = useApp((s) => s.boot)!;
+  const screen = useApp((s) => s.screen);
+  const findings = useApp((s) => s.findings);
+  const freeable = findings?.scanned ? findings.freeable : 0;
+  return (
+    <aside className="side">
+      <div className="side-top" data-tauri-drag-region />
+      <nav className="nav" aria-label="Screens">
+        {TABS.map((t) => (
+          <button key={t.id} className={screen === t.id ? "on" : ""} aria-current={screen === t.id} onClick={() => useApp.getState().go(t.id)}>
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
+            {t.id === "clean" && freeable > 0 && <Amount bytes={freeable} />}
+          </button>
+        ))}
+      </nav>
+      <div className="side-space" data-tauri-drag-region />
+      <DiskCard />
+      <div className="side-foot">
+        <button className="ghost" onClick={() => useApp.getState().show("settings")}>
+          <Icon name="gear" /> Settings
+        </button>
+        {boot.sandbox && <span className="badge" title={boot.home}>Test folder</span>}
       </div>
-      <Meter
-        total={disk.total}
-        height={4}
-        parts={[
-          { value: disk.used - can, color: ui.muted, label: "used" },
-          { value: can, color: ui.accent, label: "can be freed" },
-        ]}
-      />
-    </div>
+    </aside>
   );
 }
 
@@ -109,22 +113,7 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="bar" data-tauri-drag-region>
-        <nav className="tabs" aria-label="Screens">
-          {TABS.map((t) => (
-            <button key={t.id} className={screen === t.id ? "on" : ""} aria-current={screen === t.id} onClick={() => useApp.getState().go(t.id)}>
-              <Icon name={t.icon} />
-              {t.label}
-            </button>
-          ))}
-        </nav>
-        <div className="bar-space" data-tauri-drag-region />
-        {boot.sandbox && <span className="badge" title={boot.home}>Test folder</span>}
-        <DiskSummary />
-        <button className="ghost square" aria-label="Settings" title="Settings" onClick={() => useApp.getState().show("settings")}>
-          <Icon name="gear" />
-        </button>
-      </header>
+      <Sidebar />
       <main inert={overlay !== null}>
         {screen === "clean" && <Clean />}
         {screen === "map" && <MapScreen />}
