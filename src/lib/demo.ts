@@ -6,6 +6,7 @@
  * (MACCLEANER_HOME), where every file was made for the purpose.
  */
 import { api } from "./api";
+import { useFolds } from "../screens/Clean";
 import { applyTheme, useApp } from "./store";
 
 /** Set by the "done" demo; the Review screen presses its own last button once and clears it. */
@@ -40,15 +41,10 @@ export async function runDemo(spec: string) {
   const home = s.boot!.home;
   switch (screen) {
     case "folded":
-    case "folded-all": {
-      // Fold every group, then open the second, to see both states.
-      const heads = () => document.querySelectorAll<HTMLButtonElement>(".group-head");
-      heads()[0]?.dispatchEvent(new MouseEvent("click", { bubbles: true, altKey: true }));
-      await new Promise((r) => setTimeout(r, 100));
-      if (spec.includes("folded-all")) return;
-      heads()[1]?.click();
-      return;
-    }
+      // Every group shut but the second, to see both states.
+      return useFolds.getState().save(["app_caches", "logs", "xcode", "build", "packages", "models"]);
+    case "open":
+      return useFolds.getState().save([]);
     case "map":
       return s.go("map");
     case "hover":

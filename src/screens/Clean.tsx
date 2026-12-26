@@ -1,4 +1,5 @@
-import { useState, type MouseEvent, type ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { create } from "zustand";
 import { api, type Finding, type Group, type Kind } from "../lib/api";
 import { ago, count, duration, parent, tilde } from "../lib/format";
 import { useApp } from "../lib/store";
@@ -78,7 +79,7 @@ function Row({ f, plain }: { f: Finding; plain: boolean }) {
           )}
         </div>
         {plain ? (
-          <div className="row-what">
+          <div className="row-what path">
             {f.paths.length > 0 ? tilde(f.paths[0], home) : ""}
             {f.paths.length > 1 ? ` and ${f.paths.length - 1} more` : ""}
           </div>
@@ -175,26 +176,27 @@ function GroupIcon({ kind, icon }: { kind: Kind; icon: string }) {
 
 const FOLDED = "clean.folded";
 
+function remembered(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(FOLDED) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Which groups are folded shut. Remembered, so the list opens the way it was left. */
-function useFolded() {
-  const [folded, setFolded] = useState<string[]>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(FOLDED) ?? "[]");
-      return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : [];
-    } catch {
-      return [];
-    }
-  });
-  const save = (next: string[]) => {
-    setFolded(next);
+export const useFolds = create<{ folded: string[]; save(next: string[]): void }>((set) => ({
+  folded: remembered(),
+  save(next) {
+    set({ folded: next });
     try {
       localStorage.setItem(FOLDED, JSON.stringify(next));
     } catch {
       // Not remembered this time; the list still folds.
     }
-  };
-  return { folded, save };
-}
+  },
+}));
 
 export function Clean() {
   const boot = useApp((s) => s.boot)!;
@@ -203,7 +205,7 @@ export function Clean() {
   const ticked = useApp((s) => s.ticked);
   const failed = useApp((s) => s.failed);
   const app = useApp.getState();
-  const { folded, save } = useFolded();
+  const { folded, save } = useFolds();
 
   if (failed) {
     return (
@@ -365,14 +367,15 @@ export function Clean() {
                   <GroupIcon kind={g.kind} icon={g.icon} />
                   <h3>{g.name}</h3>
                   <small>
-                    {shut
-                      ? `${rows.length} ${rows.length === 1 ? "place" : "places"} · ${on} ticked`
-                      : shared
-                        ? `${rows[0].what} ${rows[0].after}`
-                        : ""}
+                    {rows.length} {rows.length === 1 ? "place" : "places"} · {on} ticked
                   </small>
                   <Amount bytes={sum} />
                 </button>
+                {!shut && shared && (
+                  <p className="group-what">
+                    {rows[0].what} {rows[0].after}
+                  </p>
+                )}
                 {!shut && (
                   <div className="rows" id={`group-${g.id}`}>
                     {rows.map((f) => (

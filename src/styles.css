@@ -931,9 +931,20 @@ main {
 }
 .row-what {
   color: var(--muted);
+  text-wrap: pretty;
+}
+.row-what.path {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* What a whole group is and what happens after, said once, on its own lines. */
+.group-what {
+  margin: -6px 6px 0 49px;
+  color: var(--muted);
+  font-size: 12.5px;
+  max-width: 68ch;
+  text-wrap: pretty;
 }
 .row-what em {
   font-style: normal;
