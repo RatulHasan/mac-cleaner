@@ -10,8 +10,15 @@ Mac Cleaner measures your home folder (or the whole Mac), lists what is safe to 
 and draws everything as a map you can walk through. Nothing is removed until you have
 read the list and pressed the button.
 
-![Clean](docs/screenshots/clean-dark.png)
-![Map](docs/screenshots/map-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/map-light.png">
+  <img src="docs/screenshots/map-dark.png" alt="The map: every folder in the home folder as a tile sized by the space it takes, coloured by kind of data">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/clean-light.png">
+  <img src="docs/screenshots/clean-dark.png" alt="Clean: what is safe to remove, in groups, with the total ready to free">
+</picture>
 
 Tauri 2, Rust for everything that touches the disk, React and TypeScript for the window.
 Mac only.
@@ -66,6 +73,68 @@ break.
 ![Worktrees](docs/screenshots/worktrees-light.png)
 
 All screenshots show a pretend home folder made by `scripts/fixture-home.py`.
+
+## A look around
+
+Every picture here is of a pretend home folder made by `scripts/fixture-home.py`.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/clean-dark.png" alt="Clean"><br><b>Clean.</b> What is safe to remove, grouped, with what happens after.</td>
+    <td width="50%"><img src="docs/screenshots/clean-folded-dark.png" alt="Groups folded"><br><b>Groups folded.</b> A tick, a dash or an empty box says what is chosen inside.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/map-dark.png" alt="Map"><br><b>Map.</b> The home folder, each tile sized by the space it takes.</td>
+    <td width="50%"><img src="docs/screenshots/map-in-dark.png" alt="Inside a folder"><br><b>Inside a folder.</b> Double-click to go in. Select a file to trash it or see its depth.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/find-dark.png" alt="Find"><br><b>Find.</b> By name, kind, size and age. "Matches only" redraws the map.</td>
+    <td width="50%"><img src="docs/screenshots/depth-dark.png" alt="Depth"><br><b>Depth.</b> A large file under the folders that hold it, in 3D.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/review-dark.png" alt="Review"><br><b>Review.</b> Every path and how it is removed, before anything happens.</td>
+    <td width="50%"><img src="docs/screenshots/confirm-dark.png" alt="One more question"><br><b>One more question.</b> The Review button only asks. This answer is what removes.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/review-map-dark.png" alt="What it refuses"><br><b>What it refuses.</b> Protected places are listed with the reason, and left alone.</td>
+    <td width="50%"><img src="docs/screenshots/done-dark.png" alt="Done"><br><b>Done.</b> What moved to the Trash, and what did not and why.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/worktrees-dark.png" alt="Git worktrees"><br><b>Git worktrees.</b> Size, branch, last commit, merged or not. It only looks.</td>
+    <td width="50%"><img src="docs/screenshots/settings-dark.png" alt="Settings"><br><b>Settings.</b> Appearance, menu bar meter, start at login, updates.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/first-dark.png" alt="First run"><br><b>First run.</b> One button, and what the app promises.</td>
+    <td width="50%"><img src="docs/screenshots/updates-dark.png" alt="Updates"><br><b>Updates.</b> Checked only when you ask.</td>
+  </tr>
+</table>
+
+<details>
+<summary>In light</summary>
+<br>
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/clean-light.png" alt="Clean, light"><br>Clean</td>
+    <td width="50%"><img src="docs/screenshots/map-light.png" alt="Map, light"><br>Map</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/map-in-light.png" alt="Inside a folder, light"><br>Inside a folder</td>
+    <td width="50%"><img src="docs/screenshots/find-light.png" alt="Find, light"><br>Find</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/review-light.png" alt="Review, light"><br>Review</td>
+    <td width="50%"><img src="docs/screenshots/confirm-light.png" alt="One more question, light"><br>One more question</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/depth-light.png" alt="Depth, light"><br>Depth</td>
+    <td width="50%"><img src="docs/screenshots/worktrees-light.png" alt="Git worktrees, light"><br>Git worktrees</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings-light.png" alt="Settings, light"><br>Settings</td>
+    <td width="50%"><img src="docs/screenshots/first-light.png" alt="First run, light"><br>First run</td>
+  </tr>
+</table>
+</details>
 
 ## What it will not do
 
