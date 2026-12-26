@@ -19,3 +19,4 @@ Not checked:
 - [ ] Removal still goes only through `remove::run`, to the Trash
 - [ ] New tests run in a temporary folder
 - [ ] Nothing on the never-touch list became reachable
+- [ ] `scripts/guard.mjs` is unchanged, or the change to it is explained above

@@ -52,6 +52,22 @@ not be merged, however useful it is otherwise.
    built string, never through a shell.
 9. **No network** beyond the update check and the optional `gh` check. No analytics.
 
+### How the rules are kept
+
+- **The safety guard.** `scripts/guard.mjs` reads the source on every `pnpm check` and
+  fails if code outside `remove.rs` removes or moves a file, if anything outside
+  `tools.rs` starts a program, or if it finds `sudo`, a shell, a killed process, a network
+  call, a new dependency, a new window permission, an install script, or a CI workflow
+  that asks for write access or secrets. It is a tripwire, so a dangerous change is seen
+  in review; it does not prove code is safe.
+- **If the guard stops honest work**, change the guard in the same pull request and say
+  why. A new crate, for one, is added to its list with the reason it is needed.
+- **Review.** `main` takes changes only through a pull request that passes Check. The
+  removal code, the never-touch list, the rules, the scripts, the CI and the guard itself
+  need the owner's review (`.github/CODEOWNERS`).
+- **CI has no secrets and no write access.** Releases are built and signed on the
+  owner's Mac, never on GitHub, so a pull request cannot reach a signing key.
+
 ## Adding a cleanup rule
 
 Rules live in `src-tauri/src/rules.rs`. A rule names exact places and how they are

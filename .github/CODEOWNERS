@@ -1,0 +1,23 @@
+# Every change needs the owner's review. The lines below name the parts where
+# a mistake could cost someone their files, so they are never missed if the
+# first line is ever narrowed.
+*                               @RatulHasan
+
+# What removes, what may never be touched, what is offered for removal
+/src-tauri/src/remove.rs        @RatulHasan
+/src-tauri/src/guard.rs         @RatulHasan
+/src-tauri/src/rules.rs         @RatulHasan
+/src-tauri/src/tools.rs         @RatulHasan
+/src-tauri/src/updates.rs       @RatulHasan
+
+# What the window may do, and what the app is built from
+/src-tauri/capabilities/        @RatulHasan
+/src-tauri/tauri.conf.json      @RatulHasan
+/src-tauri/Cargo.toml           @RatulHasan
+/src-tauri/Cargo.lock           @RatulHasan
+/package.json                   @RatulHasan
+/pnpm-lock.yaml                 @RatulHasan
+
+# What runs on a contributor's Mac and on GitHub
+/scripts/                       @RatulHasan
+/.github/                       @RatulHasan
