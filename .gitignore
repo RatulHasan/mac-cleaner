@@ -9,3 +9,7 @@ reference.png
 .updater-key*
 release/
 .env.release
+
+# Intro video media: built locally, shared outside git
+intro-video/*.mp4
+intro-video/voice/
