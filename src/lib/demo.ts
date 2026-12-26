@@ -67,7 +67,7 @@ export async function runDemo(spec: string) {
       return s.startReview({ rules: [], manual: [`${home}/Movies/Wedding`, `${home}/Documents`, `${home}/code/site/index.html`] });
     case "depth": {
       s.go("map");
-      const hit = await api.search({ text: "", kinds: [], min_size: 300e6, older_than: null });
+      const hit = await api.search({ text: "", kinds: [], min_size: 100e6, older_than: null });
       const file = hit.hits.find((h) => !h.dir);
       return file && s.showDepth(file.path);
     }
