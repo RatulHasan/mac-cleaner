@@ -10,6 +10,11 @@ Mac Cleaner measures your home folder (or the whole Mac), lists what is safe to 
 and draws everything as a map you can walk through. Nothing is removed until you have
 read the list and pressed the button.
 
+<a href="docs/intro.mp4"><img src="docs/intro-poster.jpg" alt="Watch the one minute introduction to Mac Cleaner"></a>
+
+**[Watch the one minute introduction](docs/intro.mp4).** Music: "Dreamer" by Kevin MacLeod
+(incompetech.com), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/map-light.png">
   <img src="docs/screenshots/map-dark.png" alt="The map: every folder in the home folder as a tile sized by the space it takes, coloured by kind of data">

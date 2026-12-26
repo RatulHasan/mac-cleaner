@@ -1,7 +1,8 @@
 # Intro video
 
 A 57 second introduction to Mac Cleaner: a title card, the app filmed on a
-pretend home folder, and an end card. The video file is not kept in git.
+pretend home folder, and an end card. The full size file is not kept in git; a 720p copy is at
+[`docs/intro.mp4`](../docs/intro.mp4), and the README links to it.
 
 ## How it was made
 
