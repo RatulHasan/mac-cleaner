@@ -30,14 +30,18 @@ export function hasPath(node: VNode): boolean {
   return node.t !== "o";
 }
 
-/** Lay out the children of `root` inside `rect`, parents before their children. */
-export function layout(root: VNode, rootPath: string, rect: Rect): Tile[] {
+/**
+ * Lay out the children of `root` inside `rect`, parents before their children. With one
+ * level every tile is a child of the folder shown; with two, each folder also shows what
+ * is in it.
+ */
+export function layout(root: VNode, rootPath: string, rect: Rect, levels = 1): Tile[] {
   const out: Tile[] = [];
-  place(root.c ?? [], rootPath, rect, 0, -1, out);
+  place(root.c ?? [], rootPath, rect, 0, -1, out, levels);
   return out;
 }
 
-function place(nodes: VNode[], dir: string, rect: Rect, depth: number, parent: number, out: Tile[]) {
+function place(nodes: VNode[], dir: string, rect: Rect, depth: number, parent: number, out: Tile[], levels: number) {
   if (nodes.length === 0 || rect.w < 2 || rect.h < 2) return;
   const rects = squarify(
     nodes.map((n) => n.s),
@@ -51,7 +55,7 @@ function place(nodes: VNode[], dir: string, rect: Rect, depth: number, parent: n
     const kids = node.c;
     // A folder shows what is in it, one level down. Deeper levels are a double-click away,
     // so every tile stays large enough to read.
-    const open = depth === 0 && !!kids && kids.length > 0 && r.w >= 96 && r.h >= 84;
+    const open = depth < levels - 1 && !!kids && kids.length > 0 && r.w >= 96 && r.h >= 84;
     const header = !open ? 0 : r.w >= 210 && r.h >= 200 ? HEADER_BIG : HEADER;
     const index = out.length;
     out.push({ x: r.x, y: r.y, w: r.w, h: r.h, node, path, depth, parent, header: open ? header : 0 });
@@ -62,7 +66,7 @@ function place(nodes: VNode[], dir: string, rect: Rect, depth: number, parent: n
         w: r.w - PAD * 2,
         h: r.h - PAD * 2 - header,
       };
-      place(kids, path, inner, depth + 1, index, out);
+      place(kids, path, inner, depth + 1, index, out, levels);
     }
   }
 }

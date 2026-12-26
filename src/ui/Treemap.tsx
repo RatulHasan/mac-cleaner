@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import type { VNode } from "../lib/api";
 import { share, sizeText } from "../lib/format";
 import { hit, isOpen, layout, neighbour, type Direction, type Tile } from "../lib/layout";
-import { paint, paintGlow, paintRings, type Pointer } from "../lib/paint";
+import { paint, paintRings, type Pointer } from "../lib/paint";
 import { covered, isInside } from "../lib/selection";
 import type { Rect } from "../lib/squarify";
 import type { Theme } from "../lib/tokens";
@@ -25,6 +25,8 @@ interface Props {
   onMenu(tile: Tile, x: number, y: number): void;
   onQuickLook(tile: Tile): void;
   onSize(area: number): void;
+  /** 1 shows the folder's children; 2 also shows what is inside each of them. */
+  levels: number;
 }
 
 const ARROWS: Record<string, Direction> = {
@@ -58,7 +60,6 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
   const stage = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
   const rings = useRef<HTMLCanvasElement>(null);
-  const glow = useRef<HTMLCanvasElement>(null);
   const ghost = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const hover = useRef(-1);
@@ -72,8 +73,8 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
   const [spoken, setSpoken] = useState("");
 
   const tiles = useMemo(
-    () => (box.w > 0 ? layout(root, rootPath, { x: 0, y: 0, w: box.w, h: box.h }) : []),
-    [root, rootPath, box],
+    () => (box.w > 0 ? layout(root, rootPath, { x: 0, y: 0, w: box.w, h: box.h }, props.levels) : []),
+    [root, rootPath, box, props.levels],
   );
   const live = useRef({ tiles, props });
   live.current = { tiles, props };
@@ -120,12 +121,8 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, box.w, box.h);
     const sel = live.current.props.selected;
-    paintRings(ctx, live.current.tiles, lit.current, (p) => covered(sel, p), theme);
-    const g = glow.current?.getContext("2d");
-    if (!g) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, box.w, box.h);
-    paintGlow(g, live.current.tiles, lit.current, hover.current, reducedMotion() ? null : pointer.current, theme);
+    const still = reducedMotion();
+    paintRings(ctx, live.current.tiles, lit.current, hover.current, (p) => covered(sel, p), still ? null : pointer.current, still ? 0 : performance.now() / 1000, theme);
   };
 
   /** Move every lit tile one frame toward where it is going. True while any is still moving. */
@@ -148,7 +145,8 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     if (frame.current) return;
     frame.current = requestAnimationFrame((now) => {
       frame.current = 0;
-      const moving = step(now);
+      // The water keeps moving for as long as the pointer rests on a tile.
+      const moving = step(now) || (hover.current >= 0 && !reducedMotion());
       drawRings();
       if (moving) run();
       else stamp.current = 0;
@@ -160,10 +158,9 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
   useLayoutEffect(() => {
     const c = base.current;
     const r = rings.current;
-    const gl = glow.current;
-    if (!c || !r || !gl || box.w === 0) return;
+    if (!c || !r || box.w === 0) return;
     const dpr = window.devicePixelRatio || 1;
-    for (const canvas of [c, r, gl]) {
+    for (const canvas of [c, r]) {
       if (canvas.width !== box.w * dpr || canvas.height !== box.h * dpr) {
         canvas.width = box.w * dpr;
         canvas.height = box.h * dpr;
@@ -314,7 +311,6 @@ export const Treemap = forwardRef<TreemapHandle, Props>(function Treemap(props, 
     >
       <canvas ref={base} />
       <canvas ref={ghost} className="ghost" style={{ display: "none" }} />
-      <canvas ref={glow} className="glow" />
       <canvas ref={rings} className="rings" />
       <div className="sr-only" aria-live="polite">
         {spoken}

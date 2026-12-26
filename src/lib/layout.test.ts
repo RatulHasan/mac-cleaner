@@ -19,7 +19,7 @@ const root = node("home", 100, [
 ]);
 
 describe("layout", () => {
-  const tiles = layout(root, "/u/me", { x: 0, y: 0, w: 800, h: 500 });
+  const tiles = layout(root, "/u/me", { x: 0, y: 0, w: 800, h: 500 }, 2);
 
   it("nests children inside their folder and builds paths", () => {
     const movies = tiles.findIndex((t) => t.path === "/u/me/Movies");
@@ -31,6 +31,12 @@ describe("layout", () => {
     expect(a.y).toBeGreaterThanOrEqual(tiles[movies].y + tiles[movies].header);
     // "Others" has no path of its own: it reports its folder.
     expect(tiles.find((t) => t.node.t === "o")!.path).toBe("/u/me/Movies");
+  });
+
+  it("shows one level unless asked for more", () => {
+    const flat = layout(root, "/u/me", { x: 0, y: 0, w: 800, h: 500 });
+    expect(flat.map((t) => t.node.n)).toEqual(["Movies", "Music", "notes.txt"]);
+    expect(flat.every((t) => t.depth === 0 && t.header === 0)).toBe(true);
   });
 
   it("finds the deepest tile under the pointer", () => {
@@ -58,7 +64,7 @@ describe("layout", () => {
       ),
     );
     const t0 = performance.now();
-    const out = layout(big, "/", { x: 0, y: 0, w: 1600, h: 1000 });
+    const out = layout(big, "/", { x: 0, y: 0, w: 1600, h: 1000 }, 2);
     expect(performance.now() - t0).toBeLessThan(40);
     expect(out.length).toBeGreaterThan(4000);
   });

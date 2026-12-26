@@ -250,6 +250,8 @@ export function MapScreen() {
   const [result, setResult] = useState<SearchResult | null>(null);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const treemap = useRef<TreemapHandle>(null);
+  // One level of large tiles, or two: each folder with what is inside it.
+  const [levels, setLevels] = useState(1);
   const active = queryActive(query);
   const filter = matchesOnly && active ? query : null;
   const filterKey = JSON.stringify(filter);
@@ -392,6 +394,15 @@ export function MapScreen() {
             Folder…
           </button>
         </div>
+        <button
+          className={`ghost square ${levels === 2 ? "on" : ""}`}
+          title={levels === 2 ? "Show folders only" : "Show what is inside each folder"}
+          aria-label="Show what is inside each folder"
+          aria-pressed={levels === 2}
+          onClick={() => setLevels(levels === 2 ? 1 : 2)}
+        >
+          <Icon name="box" />
+        </button>
         <button className="ghost square" title="Rescan ⌘R" aria-label="Rescan" disabled={!progress} onClick={() => void app.scan()}>
           <Icon name="refresh" />
         </button>
@@ -420,6 +431,7 @@ export function MapScreen() {
               rootPath={view.path}
               theme={theme}
               selected={paths}
+              levels={levels}
               onSize={setArea}
               onHover={setHover}
               onPick={(tile, additive) => {
