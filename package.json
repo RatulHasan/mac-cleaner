@@ -2,6 +2,12 @@
   "name": "mac-cleaner",
   "private": true,
   "version": "0.1.0",
+  "description": "See where the space on your Mac went and free it safely",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RatulHasan/mac-cleaner.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

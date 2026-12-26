@@ -7,7 +7,7 @@
 //     Each run does the next step for this version, then prints the checklist and what
 //     to do next. Running it again is always safe: it reads where the version stands
 //     from release/<version>/ and never repeats a finished step. In order:
-//       1. prepare: pnpm check, then the release app, zipped for the signer with
+//       1. prepare: needs a CHANGELOG.md section for the version; pnpm check, then the release app, zipped for the signer with
 //          SIGNING.md, in release/<version>/handoff/;
 //       2. wait for the signed DMG. Put it in release/<version>/signed/ or pass it;
 //       3. finish: checks the DMG, then writes release/<version>/upload/: the DMG, the
@@ -101,6 +101,18 @@ const uploadDir = join(out, "upload");
 const publishedStamp = join(out, "published");
 title = `${PRODUCT} ${VERSION} release`;
 
+/** This version's section of CHANGELOG.md: the release text and the in-app update note. */
+function changelog() {
+  const text = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+  const start = text.split("\n").findIndex((line) => line.startsWith(`## [${VERSION}]`));
+  if (start < 0) fail(`CHANGELOG.md has no "## [${VERSION}]" section. Write what changed first.`);
+  const rest = text.split("\n").slice(start + 1);
+  const end = rest.findIndex((line) => line.startsWith("## "));
+  const body = (end < 0 ? rest : rest.slice(0, end)).join("\n").trim();
+  if (!body) fail(`The ${VERSION} section of CHANGELOG.md is empty.`);
+  return body;
+}
+
 /** owner/name of the GitHub repo this checkout pushes to. */
 function repo() {
   const url = run("git", ["remote", "get-url", "origin"], { cwd: root }).trim();
@@ -180,6 +192,7 @@ async function syncVersion() {
 
 function prepare() {
   const env = releaseEnv();
+  changelog();
   const dirty = run("git", ["status", "--porcelain"], { cwd: root }).trim();
   if (dirty) fail(`Commit or stash first; a release is built from what is in git:\n${dirty}`);
 
@@ -333,7 +346,7 @@ function finish(dmgArg) {
   // The feed the installed app reads (Tauri's static form).
   const feed = {
     version: VERSION,
-    notes: `${PRODUCT} ${VERSION}`,
+    notes: changelog(),
     pub_date: new Date().toISOString(),
     platforms: { [`darwin-${ARCH}`]: { signature, url: `${env.base}/${TARBALL}` } },
   };
@@ -358,7 +371,7 @@ async function publish() {
   console.log(`\nGitHub release ${TAG} in ${name}, at ${head.slice(0, 7)}, with:`);
   for (const file of uploads()) console.log(`  ${basename(file)}`);
   if (!(await askYes(`Publish it now? Installed copies will be offered ${VERSION}.`))) return false;
-  const made = spawnSync("gh", ["release", "create", TAG, ...uploads(), "--repo", name, "--target", head, "--title", `${PRODUCT} ${VERSION}`, "--generate-notes"], {
+  const made = spawnSync("gh", ["release", "create", TAG, ...uploads(), "--repo", name, "--target", head, "--title", `${PRODUCT} ${VERSION}`, "--notes", changelog()], {
     cwd: root,
     stdio: "inherit",
   });

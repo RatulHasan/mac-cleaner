@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: The app removed something it should not have
+    url: https://github.com/RatulHasan/mac-cleaner/security/advisories/new
+    about: Report it privately so it can be fixed before it is public.

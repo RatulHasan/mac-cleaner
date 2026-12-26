@@ -35,7 +35,9 @@ MACCLEANER_DOWNLOAD_BASE=https://example.com/mac-cleaner/0.2.0
 
 ## Each release
 
-1. Raise `version` in `package.json`. Commit everything.
+1. Raise `version` in `package.json`. Write the `## [<version>] - <date>` section of
+   `CHANGELOG.md`: it becomes the GitHub release text and the in-app update note.
+   Commit everything.
 2. `pnpm release`. If `tauri.conf.json` or `Cargo.toml` hold another version it asks,
    then sets them; commit that and run it again. It then runs `pnpm check`, builds the
    release app and writes `release/<version>/handoff/`:
@@ -55,7 +57,7 @@ MACCLEANER_DOWNLOAD_BASE=https://example.com/mac-cleaner/0.2.0
 
 ## What the checks refuse
 
-Before building: uncommitted changes, a failing `pnpm check`, no updater key.
+Before building: no changelog section for the version, uncommitted changes, a failing `pnpm check`, no updater key.
 
 On the signed DMG: not Developer ID signed, not notarised, no stapled ticket, no
 `Mac Cleaner.app` inside, another bundle id or version, no hardened runtime, app and DMG

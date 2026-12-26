@@ -1,0 +1,30 @@
+name: Cleanup rule
+description: Something safe to remove that the Clean list does not offer
+labels: [rule]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where it is
+      description: The exact folder, with ~ for the home folder.
+      placeholder: ~/Library/Caches/com.example.app
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Which app or tool makes it
+    validations:
+      required: true
+  - type: textarea
+    id: after
+    attributes:
+      label: What happens after it is removed
+      description: Does the app rebuild it by itself? Is anything lost that a person could miss?
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: How big it gets
+      placeholder: 4 GB after a month

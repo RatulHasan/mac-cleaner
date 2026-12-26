@@ -1,5 +1,9 @@
 # Mac Cleaner
 
+[![Check](https://github.com/RatulHasan/mac-cleaner/actions/workflows/ci.yml/badge.svg)](https://github.com/RatulHasan/mac-cleaner/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/RatulHasan/mac-cleaner)](https://github.com/RatulHasan/mac-cleaner/releases/latest)
+[![MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
 See where the space on your Mac went, and get it back without losing anything you care about.
 
 Mac Cleaner measures your home folder (or the whole Mac), lists what is safe to remove,
@@ -57,7 +61,13 @@ All screenshots show a pretend home folder made by `scripts/fixture-home.py`.
 Removal is one Rust module with one entry point, `src-tauri/src/remove.rs`. The rules are
 in `src-tauri/src/rules.rs`, the never-touch list in `src-tauri/src/guard.rs`.
 
-## Run it
+## Install
+
+Download the latest `.dmg` from [Releases](https://github.com/RatulHasan/mac-cleaner/releases/latest),
+open it and drag Mac Cleaner to Applications. Apple silicon, signed and notarised. After
+that the app updates itself when you choose Check for Updates….
+
+## Build it yourself
 
 Needs Rust 1.101 or newer, Node (built with 24), pnpm and the Xcode Command Line Tools.
 
@@ -153,3 +163,15 @@ Not checked:
 
 "Mac Cleaner" is a working name. Apple's guidelines discourage "Mac" in a third-party app
 name, so it may have to change before it ships.
+
+## Contributing
+
+Bug reports, cleanup rules and fixes are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md)
+first, above all the rules that do not bend. Anything that could make the app remove what
+it should not goes through [SECURITY.md](SECURITY.md), not a public issue. What changed in
+each version is in [CHANGELOG.md](CHANGELOG.md); how a release is made is in
+[RELEASE_GUIDE.md](RELEASE_GUIDE.md).
+
+## Licence
+
+[MIT](LICENSE)
