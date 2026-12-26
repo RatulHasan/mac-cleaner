@@ -125,15 +125,11 @@ cloud placeholders.
 ## Updates
 
 The app uses the Tauri updater with a signed feed. The feed address and public key are
-empty until there is a release, so "Check for Updates…" says updates are not set up.
-Set both when building a release:
+compiled in by `pnpm release` ([RELEASE_GUIDE.md](RELEASE_GUIDE.md)); a build made any
+other way has neither, and "Check for Updates…" says updates are not set up.
 
-```sh
-MACCLEANER_UPDATE_FEED=https://…/latest.json MACCLEANER_UPDATE_PUBKEY=… pnpm tauri build
-```
-
-A development build also reads the two at run time, so the check can be tried against a
-local file server.
+A development build also reads `MACCLEANER_UPDATE_FEED` and `MACCLEANER_UPDATE_PUBKEY`
+at run time, so the check can be tried against a local stand-in.
 
 ## What was checked, and what was not
 

@@ -7,3 +7,5 @@ src-tauri/gen
 shots/real
 reference.png
 .updater-key*
+release/
+.env.release
