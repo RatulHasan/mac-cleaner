@@ -67,6 +67,8 @@ export function Review() {
   const request = useApp((s) => s.review);
   const home = useApp((s) => s.boot?.home ?? "");
   const [phase, setPhase] = useState<Phase>({ at: "loading" });
+  // The Remove button only asks. Removal starts from the answer to that question.
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     if (!request) return;
@@ -95,7 +97,9 @@ export function Review() {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key !== "Escape") return;
+      if (asking) setAsking(false);
+      else close();
     };
     const menu = (e: Event) => {
       if ((e as CustomEvent<string>).detail === "back") close();
@@ -109,6 +113,7 @@ export function Review() {
   });
 
   const remove = async (plan: Plan) => {
+    setAsking(false);
     setPhase({ at: "removing", plan, step: 0, of: plan.outcome.items.length, title: "" });
     try {
       setPhase({ at: "done", outcome: await api.execute(plan.token) });
@@ -121,6 +126,10 @@ export function Review() {
     if (import.meta.env.DEV && demoRemove.pending && phase.at === "review" && !phase.plan.rehearsal) {
       demoRemove.pending = false;
       void remove(phase.plan);
+    }
+    if (import.meta.env.DEV && demoRemove.ask && phase.at === "review") {
+      demoRemove.ask = false;
+      setAsking(true);
     }
   });
 
@@ -275,10 +284,35 @@ export function Review() {
         <button className="btn large" onClick={close} disabled={removing}>
           Back
         </button>
-        <button className={`btn large ${anyForGood ? "danger" : "primary"}`} disabled={removing || go.length === 0 || plan.rehearsal} onClick={() => void remove(plan)}>
-          {removing ? "Removing…" : anyForGood ? <>Remove <Amount bytes={total} /></> : <>Move <Amount bytes={total} /> to Trash</>}
+        <button className={`btn large ${anyForGood ? "danger" : "primary"}`} disabled={removing || go.length === 0 || plan.rehearsal} onClick={() => setAsking(true)}>
+          {removing ? "Removing…" : anyForGood ? <>Remove <Amount bytes={total} />…</> : <>Move <Amount bytes={total} /> to Trash…</>}
         </button>
       </div>
+      {asking && !removing && (
+        <div className="ask-scrim" onClick={() => setAsking(false)}>
+          <div className="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text" onClick={(e) => e.stopPropagation()}>
+            <h2 id="ask-title">
+              {anyForGood ? "Remove" : "Move"} <Amount bytes={total} /> {anyForGood ? "now?" : "to the Trash?"}
+            </h2>
+            <p id="ask-text">
+              {go.length} {go.length === 1 ? "place" : "places"}.{" "}
+              {anyForGood
+                ? forGood === total
+                  ? "All of it is deleted for good and cannot be put back."
+                  : "Part of it is deleted for good and cannot be put back. The rest goes to the Trash."
+                : "You can put it back from the Trash."}
+            </p>
+            <div className="ask-foot">
+              <button className="btn large" autoFocus onClick={() => setAsking(false)}>
+                Cancel
+              </button>
+              <button className={`btn large ${anyForGood ? "danger" : "primary"}`} onClick={() => void remove(plan)}>
+                {anyForGood ? "Remove" : "Move to Trash"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

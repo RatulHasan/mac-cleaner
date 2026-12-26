@@ -9,7 +9,7 @@ import { api } from "./api";
 import { applyTheme, useApp } from "./store";
 
 /** Set by the "done" demo; the Review screen presses its own last button once and clears it. */
-export const demoRemove = { pending: false };
+export const demoRemove = { pending: false, ask: false };
 
 function whenScanned(): Promise<void> {
   return new Promise((done) => {
@@ -71,6 +71,9 @@ export async function runDemo(spec: string) {
       const file = hit.hits.find((h) => !h.dir);
       return file && s.showDepth(file.path);
     }
+    case "ask":
+      demoRemove.ask = true;
+      return s.startReview({ rules: s.ticked, manual: [`${home}/Downloads/installer.dmg`] });
     case "done":
       if (!s.boot!.sandbox) return;
       demoRemove.pending = true;

@@ -22,7 +22,7 @@ Mac only.
   Click to select, double-click to go in, Esc to go out. Colour is the kind of data.
 - **Find**: by name or path, kind, size and age, combined. "Matches only" redraws the map.
 - **Review**: every removal passes through one screen that lists each path and how it is
-  removed. Only the last button removes.
+  removed. Its button asks once more, and only the answer to that question removes.
 - **Depth**: a large file shown as stacked layers, one per parent folder.
 - **Git worktrees**: size, branch, last commit and whether it is merged. It only looks.
 - **Menu bar**: an optional meter of used, can be freed and free. It never starts a scan.
@@ -37,7 +37,7 @@ All screenshots show a pretend home folder made by `scripts/fixture-home.py`.
 
 ## What it will not do
 
-- Remove anything without the Review screen and a button press.
+- Remove anything without the Review screen, a button press and a second "are you sure".
 - Delete for good, except for rule kinds that say so (caches, build output); Review then
   says "deleted for good". Everything else goes to the Trash.
 - Empty the Trash unless you tick the Trash row yourself.
