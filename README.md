@@ -166,7 +166,8 @@ in `src-tauri/src/rules.rs`, the never-touch list in `src-tauri/src/guard.rs`.
 ## Install
 
 Download the latest `.dmg` from [Releases](https://github.com/RatulHasan/mac-cleaner/releases/latest),
-open it and drag Mac Cleaner to Applications. Apple silicon, signed and notarised. After
+open it and drag Mac Cleaner to Applications. One download for Apple silicon and Intel,
+macOS 13 or newer, signed and notarised. After
 that the app updates itself when you choose Check for Updates….
 
 There is no release yet. Until the first one, [build it yourself](#build-it-yourself).
@@ -280,6 +281,8 @@ Not yet verified, and where help is most useful:
   folder inside a pretend home, so the real call still needs trying by hand.
 - **Installing an update.** The check works; download, signature check and restart need a
   signed release.
+- **Intel Macs.** Releases are universal and the Intel half compiles, but it has not been
+  run on an Intel Mac.
 - **Simulators.** The rule calls `xcrun simctl delete unavailable`; it needs a Mac with Xcode.
 - **Docker.** The rule needs a Mac with Docker.
 - **The menu bar meter.** Its pixels are tested; it has not been judged in a real menu bar.
