@@ -169,6 +169,8 @@ Download the latest `.dmg` from [Releases](https://github.com/RatulHasan/mac-cle
 open it and drag Mac Cleaner to Applications. Apple silicon, signed and notarised. After
 that the app updates itself when you choose Check for Updates….
 
+There is no release yet. Until the first one, [build it yourself](#build-it-yourself).
+
 ## Build it yourself
 
 Needs Rust 1.101 or newer, Node (built with 24), pnpm and the Xcode Command Line Tools.
@@ -193,6 +195,25 @@ a `.Trash` folder inside it.
 `first`, `scanning`, `clean`, `map`, `map-in`, `find`, `review`, `review-map`, `depth`,
 `worktrees`, `settings`, `updates`, `panel`, and `done` (which removes for real, and only
 on a pretend home).
+
+### The real app
+
+```sh
+pnpm install
+pnpm tauri build --bundles app
+open "src-tauri/target/release/bundle/macos/Mac Cleaner.app"
+```
+
+This makes the app people use, about 10 MB, in a few minutes. Drag it to Applications to
+keep it. Know two things about it:
+
+- **It removes for real.** Unlike a development build, its Review button moves what you
+  ticked to the Trash on your own home folder. You can put things back from there.
+- **It is not signed and does not update itself.** macOS runs it because you built it on
+  this Mac; a copy sent to another Mac will be stopped by Gatekeeper. Signed releases are
+  made with `pnpm release` ([RELEASE_GUIDE.md](RELEASE_GUIDE.md)).
+
+The build folder takes about 1.2 GB. `cd src-tauri && cargo clean --release` gives it back.
 
 ## Check it
 
