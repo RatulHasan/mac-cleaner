@@ -4,8 +4,8 @@ What changed in each version, written for the people who use the app. The format
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-`pnpm release` refuses to build a version that has no section here, and the section
-becomes the text of the GitHub release and of the in-app update note.
+Each version's section becomes the text of its GitHub release and of the in-app update
+note.
 
 ## [0.1.0] - Unreleased
 

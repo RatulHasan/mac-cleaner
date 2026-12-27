@@ -126,7 +126,10 @@ for (const file of list("src", (path) => /\.(ts|tsx)$/.test(path) && !/\.test\./
 
 // ── Scripts and CI: what runs on a contributor's Mac and on GitHub ─────────
 
-/** How many deleting calls each script has today. A new one has to be counted here. */
+/**
+ * How many deleting calls each script has today. A new one has to be counted here.
+ * release.mjs is the maintainer's own release script; it is not in the repository.
+ */
 const DELETES = { "scripts/release.mjs": 5, "scripts/fixture-home.py": 1 };
 const deleting = /\b(rmSync|rmdirSync|unlinkSync|rm|unlink|rmdir|rmtree|removedirs)\b\s*\(|\bos\.remove\s*\(|\brmSync\b/g;
 

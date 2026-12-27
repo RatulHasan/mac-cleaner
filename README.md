@@ -210,8 +210,8 @@ keep it. Know two things about it:
 - **It removes for real.** Unlike a development build, its Review button moves what you
   ticked to the Trash on your own home folder. You can put things back from there.
 - **It is not signed and does not update itself.** macOS runs it because you built it on
-  this Mac; a copy sent to another Mac will be stopped by Gatekeeper. Signed releases are
-  made with `pnpm release` ([RELEASE_GUIDE.md](RELEASE_GUIDE.md)).
+  this Mac; a copy sent to another Mac will be stopped by Gatekeeper. Signed, notarised
+  releases are made by the maintainer and published on the Releases page.
 
 The build folder takes about 1.2 GB. `cd src-tauri && cargo clean --release` gives it back.
 
@@ -258,8 +258,9 @@ cloud placeholders.
 ## Updates
 
 The app uses the Tauri updater with a signed feed. The feed address and public key are
-compiled in by `pnpm release` ([RELEASE_GUIDE.md](RELEASE_GUIDE.md)); a build made any
-other way has neither, and "Check for Updates…" says updates are not set up.
+compiled into official releases; a build you make yourself has neither, and "Check for
+Updates…" says updates are not set up. An update is accepted only if its signature
+matches that key, and the key to sign with is never on GitHub.
 
 A development build also reads `MACCLEANER_UPDATE_FEED` and `MACCLEANER_UPDATE_PUBKEY`
 at run time, so the check can be tried against a local stand-in.
@@ -294,8 +295,7 @@ name, so it may change before the first release.
 Bug reports, cleanup rules and fixes are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md)
 first, above all the rules that do not bend. Anything that could make the app remove what
 it should not goes through [SECURITY.md](SECURITY.md), not a public issue. What changed in
-each version is in [CHANGELOG.md](CHANGELOG.md); how a release is made is in
-[RELEASE_GUIDE.md](RELEASE_GUIDE.md); how the code is laid out is in
+each version is in [CHANGELOG.md](CHANGELOG.md); how the code is laid out is in
 [docs/architecture.md](docs/architecture.md).
 
 ## Licence

@@ -66,8 +66,7 @@ not be merged, however useful it is otherwise.
   removal code, the never-touch list, the rules, the scripts, the CI and the guard itself
   need the owner's review (`.github/CODEOWNERS`).
 - **GitHub's own settings** (the rules on `main` and on release tags, releases that
-  cannot be changed once published, read-only CI) are set by `pnpm protect`, which the
-  owner runs. What it sets is written in `scripts/protect.mjs`.
+  cannot be changed once published, read-only CI) are set by the owner.
 - **CI has no secrets and no write access.** Releases are built and signed on the
   owner's Mac, never on GitHub, so a pull request cannot reach a signing key.
 
