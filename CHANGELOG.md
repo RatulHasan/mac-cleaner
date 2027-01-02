@@ -33,6 +33,8 @@ The first version.
   emptying the Trash itself, which happens only if its row is ticked.
 - System folders, app bundles, Keychains, Mail, Messages, Photos libraries, iCloud Drive,
   `.ssh`, `.gnupg`, `.env` files and the working files of git checkouts are never touched.
+- Cache folders of JetBrains IDEs and Android Studio are left alone: they also hold Local
+  History, the only copy of earlier versions of your files.
 - Every path is resolved and checked again just before removal; links that lead out of
   the allowed folders are refused.
 - No `sudo`, no helper tool, no analytics, no account. The only network use is the update

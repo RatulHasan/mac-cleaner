@@ -251,7 +251,6 @@ fn app_name(folder: &str) -> Option<&'static str> {
         "net.whatsapp.WhatsApp" => "WhatsApp",
         "com.anthropic.claudefordesktop" | "com.anthropic.claudefordesktop.ShipIt" => "Claude",
         "com.openai.chat" => "ChatGPT",
-        "JetBrains" => "JetBrains IDEs",
         "Google" => "Google apps",
         "com.apple.dt.Xcode" => "Xcode",
         "ms-playwright" => "Playwright browsers",
@@ -702,6 +701,17 @@ fn blocked_row(id: &str, group: Group, title: &str, what: &str, path: PathBuf) -
     }
 }
 
+/// JetBrains IDEs and Android Studio keep Local History, the only copy of earlier versions
+/// of a person's files, inside their cache folder. Nothing rebuilds it, so such a folder
+/// is not a cache: `<caches>/<maker>/<IDE and version>/LocalHistory`.
+fn holds_local_history(e: &Eval, dir: &Path) -> bool {
+    dir.file_name().is_some_and(|n| n == "JetBrains")
+        || dir.join("LocalHistory").exists()
+        || e.children(dir)
+            .iter()
+            .any(|ide| ide.join("LocalHistory").exists())
+}
+
 fn generic_caches(e: &mut Eval, caches: &Path) {
     let mut small = Vec::new();
     let mut apple = Vec::new();
@@ -715,7 +725,7 @@ fn generic_caches(e: &mut Eval, caches: &Path) {
         let Ok(md) = fs::symlink_metadata(&p) else {
             continue;
         };
-        if md.file_type().is_symlink() {
+        if md.file_type().is_symlink() || holds_local_history(e, &p) {
             continue;
         }
         if name.starts_with("com.apple.") && name != "com.apple.dt.Xcode" {
@@ -1214,6 +1224,32 @@ mod tests {
 
     fn by_id<'a>(f: &'a [Finding], id: &str) -> Option<&'a Finding> {
         f.iter().find(|f| f.id == id)
+    }
+
+    #[test]
+    fn a_cache_folder_holding_local_history_is_never_offered() {
+        let tmp = tempfile::tempdir().unwrap();
+        let ctx = Ctx::sandboxed(tmp.path());
+        let caches = ctx.home.join("Library/Caches");
+        let big = 30 * MB as usize;
+        write(&caches.join("JetBrains/WebStorm2026.2/index/x"), big);
+        write(&caches.join("Maker/Studio2026.1/LocalHistory/changes"), 64);
+        write(&caches.join("Maker/Studio2026.1/index/x"), big);
+        write(&caches.join("SmallMaker/IDE1/LocalHistory/changes"), 64);
+        write(&caches.join("com.spotify.client/data"), big);
+        let scan = scanned(&ctx);
+        let f = evaluate(&ctx, Some(&scan));
+
+        assert!(by_id(&f, "cache:com.spotify.client").is_some());
+        for maker in ["JetBrains", "Maker", "SmallMaker"] {
+            let dir = caches.join(maker);
+            assert!(
+                f.iter()
+                    .flat_map(|x| &x.paths)
+                    .all(|p| !p.starts_with(&dir) && !dir.starts_with(p)),
+                "{maker} was offered"
+            );
+        }
     }
 
     #[test]
